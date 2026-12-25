@@ -14,13 +14,13 @@ from typing import Any, Dict, List, Tuple
 from engine.occ_guard import occ_locked
 
 try:
-    from OCC.Core.TopExp import TopExp_Explorer
-    from OCC.Core.TopAbs import TopAbs_FACE
-    from OCC.Core.TopoDS import topods
-    from OCC.Core.BRepAdaptor import BRepAdaptor_Surface
-    from OCC.Core.GeomAbs import GeomAbs_Cylinder, GeomAbs_Plane
-    from OCC.Core.Bnd import Bnd_Box
-    from OCC.Core.BRepBndLib import brepbndlib
+    from OCP.TopExp import TopExp_Explorer
+    from OCP.TopAbs import TopAbs_FACE
+    from OCP.TopoDS import TopoDS
+    from OCP.BRepAdaptor import BRepAdaptor_Surface
+    from OCP.GeomAbs import GeomAbs_Cylinder, GeomAbs_Plane
+    from OCP.Bnd import Bnd_Box
+    from OCP.BRepBndLib import BRepBndLib
     HAS_NATIVE_PYOCC = True
 except ImportError:
     HAS_NATIVE_PYOCC = False
@@ -97,7 +97,7 @@ def recognize_3d_features(shape: Any) -> FeatureSummary3D:
     with occ_locked():
         exp = TopExp_Explorer(shape, TopAbs_FACE)
         while exp.More():
-            face = topods.Face(exp.Current())
+            face = TopoDS.Face(exp.Current())
             surf = BRepAdaptor_Surface(face, False)
             stype = surf.GetType()
             if stype not in (GeomAbs_Cylinder, GeomAbs_Plane):
@@ -105,11 +105,13 @@ def recognize_3d_features(shape: Any) -> FeatureSummary3D:
                 continue
 
             box = Bnd_Box()
-            brepbndlib.Add(face, box)
+            BRepBndLib.Add_s(face, box)
             if box.IsVoid():
                 exp.Next()
                 continue
-            xmin, ymin, zmin, xmax, ymax, zmax = [float(v) for v in box.Get()]
+            cmin, cmax = box.CornerMin(), box.CornerMax()
+            xmin, ymin, zmin = float(cmin.X()), float(cmin.Y()), float(cmin.Z())
+            xmax, ymax, zmax = float(cmax.X()), float(cmax.Y()), float(cmax.Z())
 
             if stype == GeomAbs_Cylinder:
                 cyl = surf.Cylinder()

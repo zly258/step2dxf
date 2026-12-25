@@ -22,19 +22,19 @@ from core.models import LoadedStepModel, SolidPartSpec
 from engine.occ_guard import occ_locked
 
 try:
-    from OCC.Core.STEPControl import STEPControl_Reader
-    from OCC.Core.IFSelect import IFSelect_RetDone
-    from OCC.Core.TopExp import TopExp_Explorer
-    from OCC.Core.TopAbs import TopAbs_SOLID, TopAbs_FACE
-    from OCC.Core.TopoDS import TopoDS_Shape, topods
-    from OCC.Core.Bnd import Bnd_Box
-    from OCC.Core.BRepBndLib import brepbndlib
-    from OCC.Core.GProp import GProp_GProps
-    from OCC.Core.BRepGProp import brepgprop
-    from OCC.Core.gp import gp_Pnt, gp_Trsf
-    from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_Transform
-    from OCC.Core.BRepAdaptor import BRepAdaptor_Surface
-    from OCC.Core.GeomAbs import GeomAbs_Cylinder
+    from OCP.STEPControl import STEPControl_Reader
+    from OCP.IFSelect import IFSelect_RetDone
+    from OCP.TopExp import TopExp_Explorer
+    from OCP.TopAbs import TopAbs_SOLID, TopAbs_FACE
+    from OCP.TopoDS import TopoDS, TopoDS_Shape
+    from OCP.Bnd import Bnd_Box
+    from OCP.BRepBndLib import BRepBndLib
+    from OCP.GProp import GProp_GProps
+    from OCP.BRepGProp import BRepGProp
+    from OCP.gp import gp_Pnt, gp_Trsf
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
+    from OCP.BRepAdaptor import BRepAdaptor_Surface
+    from OCP.GeomAbs import GeomAbs_Cylinder
     HAS_NATIVE_PYOCC = True
 except ImportError:
     HAS_NATIVE_PYOCC = False
@@ -224,7 +224,7 @@ def occ_has_cylindrical_faces(shape: Any) -> bool:
     with occ_locked():
         exp = TopExp_Explorer(occ, TopAbs_FACE)
         while exp.More():
-            face = topods.Face(exp.Current())
+            face = TopoDS.Face(exp.Current())
             surf = BRepAdaptor_Surface(face, True)
             if surf.GetType() == GeomAbs_Cylinder:
                 return True
@@ -292,17 +292,24 @@ def compute_exact_bbox_pyocc(shape: Any) -> Tuple[float, float, float, float, fl
     """Compute B-Rep bounding box via fast BRepBndLib.Add (avoids slow per-NURBS AddOptimal)."""
     with occ_locked():
         bbox = Bnd_Box()
-        brepbndlib.Add(shape, bbox)
+        BRepBndLib.Add_s(shape, bbox)
         if bbox.IsVoid():
             return (0.0, 0.0, 0.0, 100.0, 100.0, 100.0)
-        xmin, ymin, zmin, xmax, ymax, zmax = bbox.Get()
-        return float(xmin), float(ymin), float(zmin), float(xmax), float(ymax), float(zmax)
+        cmin, cmax = bbox.CornerMin(), bbox.CornerMax()
+        return (
+            float(cmin.X()),
+            float(cmin.Y()),
+            float(cmin.Z()),
+            float(cmax.X()),
+            float(cmax.Y()),
+            float(cmax.Z()),
+        )
 
 
 def _occ_volume_mm3(shape: Any) -> float:
     with occ_locked():
         props = GProp_GProps()
-        brepgprop.VolumeProperties(shape, props)
+        BRepGProp.VolumeProperties_s(shape, props)
         return float(props.Mass())
 
 
@@ -319,7 +326,7 @@ def _extract_solids(main_shape: Any) -> List[Any]:
     with occ_locked():
         exp = TopExp_Explorer(main_shape, TopAbs_SOLID)
         while exp.More():
-            solids.append(topods.Solid(exp.Current()))
+            solids.append(TopoDS.Solid(exp.Current()))
             exp.Next()
     return solids
 
@@ -375,9 +382,9 @@ def _cascade_unit_is_mm() -> bool:
     if not HAS_NATIVE_PYOCC:
         return True
     try:
-        from OCC.Core.Interface import Interface_Static
+        from OCP.Interface import Interface_Static
         with occ_locked():
-            unit = (Interface_Static.CVal("xstep.cascade.unit") or "MM").strip().upper()
+            unit = (Interface_Static.CVal_s("xstep.cascade.unit") or "MM").strip().upper()
         return unit in {"MM", "MILLI", "MILLIMETRE", "MILLIMETER", "MILLIMETRES", "MILLIMETERS"}
     except Exception:
         return True

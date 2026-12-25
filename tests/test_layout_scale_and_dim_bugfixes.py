@@ -176,7 +176,7 @@ class TestLayoutScaleAndDimBugfixes(unittest.TestCase):
     def test_hlr_projector_has_buildcurves3d_iso_perturbation_and_poly_fallback(self) -> None:
         """Verify native pyOCC HLR projector builds 3D curves, uses ISO axes + micro-perturbation, and keeps PolyAlgo fallback."""
         src = Path("src/engine/hlr_projector.py").read_text(encoding="utf-8")
-        self.assertIn("breplib.BuildCurves3d(compound)", src)
+        self.assertIn("BRepLib.BuildCurves3d_s(compound)", src)
         self.assertIn("_get_iso_axes(config)", src)
         self.assertIn("RgNLineVCompound()", src)
         self.assertIn("HLRBRep_PolyAlgo", src)

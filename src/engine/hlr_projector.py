@@ -22,17 +22,17 @@ from core.models import Arc2D, Circle2D, FeatureSummary3D, ProjectedView2D, Segm
 from engine.occ_guard import occ_locked
 
 try:
-    from OCC.Core.BRepAdaptor import BRepAdaptor_Curve
-    from OCC.Core.BRepLib import breplib
-    from OCC.Core.BRepMesh import BRepMesh_IncrementalMesh
-    from OCC.Core.GCPnts import GCPnts_QuasiUniformDeflection
-    from OCC.Core.GeomAbs import GeomAbs_BSplineCurve, GeomAbs_BezierCurve, GeomAbs_Circle, GeomAbs_Line
-    from OCC.Core.gp import gp_Ax2, gp_Dir, gp_Pnt
-    from OCC.Core.HLRAlgo import HLRAlgo_Projector
-    from OCC.Core.HLRBRep import HLRBRep_Algo, HLRBRep_HLRToShape, HLRBRep_PolyAlgo, HLRBRep_PolyHLRToShape
-    from OCC.Core.TopAbs import TopAbs_EDGE
-    from OCC.Core.TopExp import TopExp_Explorer
-    from OCC.Core.TopoDS import topods
+    from OCP.BRepAdaptor import BRepAdaptor_Curve
+    from OCP.BRepLib import BRepLib
+    from OCP.BRepMesh import BRepMesh_IncrementalMesh
+    from OCP.GCPnts import GCPnts_QuasiUniformDeflection
+    from OCP.GeomAbs import GeomAbs_BSplineCurve, GeomAbs_BezierCurve, GeomAbs_Circle, GeomAbs_Line
+    from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
+    from OCP.HLRAlgo import HLRAlgo_Projector
+    from OCP.HLRBRep import HLRBRep_Algo, HLRBRep_HLRToShape, HLRBRep_PolyAlgo, HLRBRep_PolyHLRToShape
+    from OCP.TopAbs import TopAbs_EDGE
+    from OCP.TopExp import TopExp_Explorer
+    from OCP.TopoDS import TopoDS
     HAS_NATIVE_PYOCC = True
 except ImportError:
     HAS_NATIVE_PYOCC = False
@@ -451,13 +451,13 @@ def _extract_compound_edges_pyocc(
         # HLRBRep_HLRToShape returns 2D PCurve edges without 3D curves; BuildCurves3d MUST be called
         # so BRepAdaptor_Curve never fails silently and drops visible ISO/ortho edges.
         try:
-            breplib.BuildCurves3d(compound)
+            BRepLib.BuildCurves3d_s(compound)
         except Exception:
             pass
 
         exp = TopExp_Explorer(compound, TopAbs_EDGE)
         while exp.More():
-            edge = topods.Edge(exp.Current())
+            edge = TopoDS.Edge(exp.Current())
             try:
                 adaptor = BRepAdaptor_Curve(edge)
                 ctype = adaptor.GetType()
@@ -639,17 +639,17 @@ def project_three_views(
     if missing_views and occ is not None and not use_fast_hlr:
         with occ_locked():
             try:
-                from OCC.Core.TopAbs import TopAbs_FACE, TopAbs_EDGE
-                from OCC.Core.TopoDS import topods
-                from OCC.Core.BRepAdaptor import BRepAdaptor_Surface, BRepAdaptor_Curve
-                from OCC.Core.GeomAbs import (
+                from OCP.TopAbs import TopAbs_FACE, TopAbs_EDGE
+                from OCP.TopoDS import TopoDS
+                from OCP.BRepAdaptor import BRepAdaptor_Surface, BRepAdaptor_Curve
+                from OCP.GeomAbs import (
                     GeomAbs_Cylinder, GeomAbs_BSplineSurface, GeomAbs_BezierSurface, GeomAbs_BSplineCurve,
                 )
                 _fexp = TopExp_Explorer(occ, TopAbs_FACE)
                 while _fexp.More():
                     _occ_face_count += 1
                     try:
-                        _st = BRepAdaptor_Surface(topods.Face(_fexp.Current())).GetType()
+                        _st = BRepAdaptor_Surface(TopoDS.Face(_fexp.Current())).GetType()
                         if _st == GeomAbs_Cylinder:
                             _occ_cyl_count += 1
                         elif _st in (GeomAbs_BSplineSurface, GeomAbs_BezierSurface):
@@ -664,7 +664,7 @@ def project_three_views(
                 while _eexp.More():
                     _e_seen += 1
                     try:
-                        if BRepAdaptor_Curve(topods.Edge(_eexp.Current())).GetType() == GeomAbs_BSplineCurve:
+                        if BRepAdaptor_Curve(TopoDS.Edge(_eexp.Current())).GetType() == GeomAbs_BSplineCurve:
                             _occ_bsp_edge_count += 1
                     except Exception:
                         pass
