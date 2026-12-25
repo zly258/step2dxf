@@ -1,0 +1,627 @@
+"""
+Stage 1: 3D STEP (.stp / .step) B-Rep Loader & Multi-Solid Assembly / Sub-Part Decomposer (`engine/step_reader.py`).
+Uses OpenCASCADE `pythonocc-core` (`STEPControl_Reader`, `TopExp_Explorer`, `BRepBndLib`, `BRepGProp`)
+with Windows non-ASCII/Chinese file path protection and structured B-Rep topological metadata extraction.
+
+When `STEPControl_Reader` succeeds, the file is loaded once and the native `TopoDS_Shape` is stored as
+`shape["occ_shape"]` (plus path / solid_seq metadata for HLR cache keys). Application-level lengths are
+millimetres. The already-read STEP text is also scanned in memory for analytic CIRCLE / cylinder records
+(used when the B-Rep has no cylindrical faces, as with this project's generated samples). The full
+``load_step_via_occ_bridge`` fallback is used only when pythonocc is missing or the native read fails.
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+import tempfile
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+from core.models import LoadedStepModel, SolidPartSpec
+from engine.occ_guard import occ_locked
+
+try:
+    from OCC.Core.STEPControl import STEPControl_Reader
+    from OCC.Core.IFSelect import IFSelect_RetDone
+    from OCC.Core.TopExp import TopExp_Explorer
+    from OCC.Core.TopAbs import TopAbs_SOLID, TopAbs_FACE
+    from OCC.Core.TopoDS import TopoDS_Shape, topods
+    from OCC.Core.Bnd import Bnd_Box
+    from OCC.Core.BRepBndLib import brepbndlib
+    from OCC.Core.GProp import GProp_GProps
+    from OCC.Core.BRepGProp import brepgprop
+    from OCC.Core.gp import gp_Pnt, gp_Trsf
+    from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_Transform
+    from OCC.Core.BRepAdaptor import BRepAdaptor_Surface
+    from OCC.Core.GeomAbs import GeomAbs_Cylinder
+    HAS_NATIVE_PYOCC = True
+except ImportError:
+    HAS_NATIVE_PYOCC = False
+    TopoDS_Shape = Any
+
+_LOG = logging.getLogger("step2dxf.step_reader")
+
+_LENGTH_UNIT_ENTITY_RE = re.compile(
+    r"#(\d+)\s*=\s*(\([^;]*?LENGTH_UNIT\s*\(\s*\)[^;]*?\)|[^;]*?LENGTH_UNIT[^;]*?)\s*;",
+    re.IGNORECASE | re.DOTALL,
+)
+_GLOBAL_UNITS_RE = re.compile(
+    r"GLOBAL_UNIT_ASSIGNED_CONTEXT\s*\(\s*\(\s*([^)]+)\)",
+    re.IGNORECASE,
+)
+_SI_MILLI_METRE_RE = re.compile(
+    r"SI_UNIT\s*\(\s*\.\s*MILLI\s*\.\s*,\s*\.\s*METRE\s*\.\s*\)",
+    re.IGNORECASE,
+)
+_SI_OTHER_PREFIX_METRE_RE = re.compile(
+    r"SI_UNIT\s*\(\s*\.\s*(?!MILLI\s*\.)([A-Z]+)\s*\.\s*,\s*\.\s*METRE\s*\.\s*\)",
+    re.IGNORECASE,
+)
+_SI_METRE_RE = re.compile(
+    r"SI_UNIT\s*\(\s*(?:\$\s*,\s*)?\.\s*METRE\s*\.\s*\)",
+    re.IGNORECASE,
+)
+_CONV_UNIT_RE = re.compile(
+    r"CONVERSION_BASED_UNIT\s*\(\s*'([^']+)'\s*,\s*#(\d+)",
+    re.IGNORECASE,
+)
+_CARTESIAN_COORDS_RE = re.compile(
+    r"CARTESIAN_POINT\s*\(\s*'[^']*'\s*,\s*\(\s*([^)]+)\)",
+    re.IGNORECASE | re.DOTALL,
+)
+_NUM_RE = re.compile(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
+_MSB_NAME_RE = re.compile(
+    r"MANIFOLD_SOLID_BREP\s*\(\s*'([^']*)'",
+    re.IGNORECASE,
+)
+_INCH_NAMES = frozenset({"INCH", "INCHES", "IN", "INCH_UNIT", "INCHES_UNIT"})
+
+
+def parse_step_length_to_mm_factor(step_text: str) -> float:
+    """Return the factor that converts STEP file length values into millimetres.
+
+    - ``SI_UNIT(.MILLI., .METRE.)`` → ``1.0``
+    - ``SI_UNIT($, .METRE.)`` / metre without milli → ``1000.0``
+    - Common inch ``CONVERSION_BASED_UNIT`` (25.4 mm) → ``25.4``
+    - Ambiguous or missing header → ``1.0`` (mm) and a warning.
+    """
+    if not step_text or not str(step_text).strip():
+        _LOG.warning("STEP length unit is missing; defaulting to millimetres (factor=1.0)")
+        return 1.0
+
+    entities: dict[str, str] = {}
+    for match in _LENGTH_UNIT_ENTITY_RE.finditer(step_text):
+        entities[match.group(1)] = match.group(0)
+
+    preferred_ids: List[str] = []
+    ctx = _GLOBAL_UNITS_RE.search(step_text)
+    if ctx:
+        preferred_ids = re.findall(r"#(\d+)", ctx.group(1))
+
+    candidates: List[str] = []
+    for eid in preferred_ids:
+        if eid in entities:
+            candidates.append(entities[eid])
+    if not candidates:
+        candidates = list(entities.values())
+
+    if not candidates:
+        _LOG.warning("STEP length unit is missing or ambiguous; defaulting to millimetres (factor=1.0)")
+        return 1.0
+
+    factors: List[float] = []
+    for block in candidates:
+        parsed = _factor_from_length_unit_block(block, step_text)
+        if parsed is not None:
+            factors.append(parsed)
+
+    unique = {round(f, 9) for f in factors}
+    if len(unique) == 1:
+        return factors[0]
+    if not unique:
+        _LOG.warning("STEP length unit is ambiguous; defaulting to millimetres (factor=1.0)")
+        return 1.0
+    _LOG.warning(
+        "STEP length unit is ambiguous (%s); defaulting to millimetres (factor=1.0)",
+        ", ".join(str(f) for f in factors),
+    )
+    return 1.0
+
+
+def _is_inch_unit_name(name: str) -> bool:
+    normalized = name.strip().upper().replace(" ", "_")
+    return normalized in _INCH_NAMES
+
+
+def _lookup_length_measure(step_text: str, entity_id: str) -> Optional[float]:
+    pattern = re.compile(
+        rf"#{entity_id}\s*=\s*LENGTH_MEASURE\s*\(\s*({_NUM_RE.pattern})\s*\)",
+        re.IGNORECASE,
+    )
+    match = pattern.search(step_text)
+    if not match:
+        return None
+    try:
+        return float(match.group(1))
+    except (TypeError, ValueError):
+        return None
+
+
+def _factor_from_length_unit_block(block: str, step_text: str) -> Optional[float]:
+    conv = _CONV_UNIT_RE.search(block)
+    if conv:
+        name = conv.group(1)
+        measure = _lookup_length_measure(step_text, conv.group(2))
+        if _is_inch_unit_name(name):
+            if measure is None:
+                return 25.4
+            if abs(measure - 25.4) <= 0.05 or abs(measure - 0.0254) <= 5e-5:
+                return 25.4
+            _LOG.warning(
+                "STEP inch CONVERSION_BASED_UNIT has unexpected LENGTH_MEASURE(%s); defaulting to millimetres",
+                measure,
+            )
+            return None
+        _LOG.warning(
+            "STEP CONVERSION_BASED_UNIT '%s' is not a common inch unit; not guessing a scale factor",
+            name,
+        )
+        return None
+
+    if _SI_MILLI_METRE_RE.search(block):
+        return 1.0
+    if _SI_OTHER_PREFIX_METRE_RE.search(block):
+        return None
+    if _SI_METRE_RE.search(block):
+        return 1000.0
+    return None
+
+
+def _is_native_topods(obj: Any) -> bool:
+    if obj is None or not HAS_NATIVE_PYOCC:
+        return False
+    try:
+        return isinstance(obj, TopoDS_Shape) and (not obj.IsNull())
+    except Exception:
+        return False
+
+
+def get_occ_shape(shape: Any) -> Any:
+    """Extract a usable native ``TopoDS_Shape`` from a raw shape or a dict wrapper.
+
+    A dict is never treated as “use the text bridge” just because it is a dict:
+    if ``shape["occ_shape"]`` is a valid TopoDS, that is returned.
+    """
+    if _is_native_topods(shape):
+        return shape
+    if isinstance(shape, dict):
+        occ = shape.get("occ_shape")
+        if _is_native_topods(occ):
+            return occ
+    return None
+
+
+def parsed_has_analytic_curves(shape: Any) -> bool:
+    """True when a wrapper carries CIRCLE / cylinder / fillet records from the STEP text."""
+    if not isinstance(shape, dict):
+        return False
+    parsed = shape.get("parsed_step") or {}
+    if not isinstance(parsed, dict):
+        return False
+    return bool(
+        parsed.get("cylinders_3d")
+        or parsed.get("circles_3d")
+        or parsed.get("fillet_arcs_3d")
+    )
+
+
+def occ_has_cylindrical_faces(shape: Any) -> bool:
+    """True when the native B-Rep contains at least one cylindrical face."""
+    occ = shape if _is_native_topods(shape) else get_occ_shape(shape)
+    if occ is None or not HAS_NATIVE_PYOCC:
+        return False
+    with occ_locked():
+        exp = TopExp_Explorer(occ, TopAbs_FACE)
+        while exp.More():
+            face = topods.Face(exp.Current())
+            surf = BRepAdaptor_Surface(face, True)
+            if surf.GetType() == GeomAbs_Cylinder:
+                return True
+            exp.Next()
+        return False
+
+
+def _try_parse_analytic_geometry(step_text: str) -> Optional[Dict[str, Any]]:
+    """Parse CIRCLE / cylinder records from already-loaded STEP text. Not a second file read."""
+    if not step_text:
+        return None
+    try:
+        from engine.occ_bridge import parse_raw_step_geometry
+        parsed = parse_raw_step_geometry(step_text)
+    except Exception:
+        _LOG.debug("in-memory analytic STEP parse failed", exc_info=True)
+        return None
+    return parsed if isinstance(parsed, dict) else None
+
+
+def _bboxes_compatible(
+    a: Tuple[float, float, float, float, float, float],
+    b: Tuple[float, float, float, float, float, float],
+    rel: float = 0.15,
+    abs_tol: float = 2.0,
+) -> bool:
+    sa = sorted((a[3] - a[0], a[4] - a[1], a[5] - a[2]))
+    sb = sorted((b[3] - b[0], b[4] - b[1], b[5] - b[2]))
+    return all(abs(x - y) <= max(abs_tol, rel * max(x, y, 1.0)) for x, y in zip(sa, sb))
+
+
+def _parsed_step_for_solid(
+    parsed: Dict[str, Any],
+    solid_idx_0: int,
+    occ_bbox: Tuple[float, float, float, float, float, float],
+) -> Dict[str, Any]:
+    records = list(parsed.get("solid_records") or [])
+    rec = None
+    if 0 <= solid_idx_0 < len(records) and _bboxes_compatible(records[solid_idx_0]["bbox"], occ_bbox):
+        rec = records[solid_idx_0]
+    elif records:
+        for cand in records:
+            if _bboxes_compatible(cand["bbox"], occ_bbox):
+                rec = cand
+                break
+        if rec is None and 0 <= solid_idx_0 < len(records):
+            rec = records[solid_idx_0]
+    if rec is None:
+        return parsed
+    return {
+        "bbox": rec["bbox"],
+        "planar_bbox": parsed.get("planar_bbox") if len(records) == 1 else rec["bbox"],
+        "is_cad_xy_front": parsed.get("is_cad_xy_front", False),
+        "segments_3d": rec.get("segments_3d", []),
+        "seg_normals_map": parsed.get("seg_normals_map", {}),
+        "circles_3d": rec.get("circles_3d", []),
+        "fillet_arcs_3d": parsed.get("fillet_arcs_3d", []),
+        "cylinders_3d": rec.get("cylinders_3d", []),
+        "solid_bboxes": rec.get("solid_bboxes", [rec["bbox"]]),
+        "solid_records": [rec],
+    }
+
+
+def compute_exact_bbox_pyocc(shape: Any) -> Tuple[float, float, float, float, float, float]:
+    """Compute B-Rep bounding box via fast BRepBndLib.Add (avoids slow per-NURBS AddOptimal)."""
+    with occ_locked():
+        bbox = Bnd_Box()
+        brepbndlib.Add(shape, bbox)
+        if bbox.IsVoid():
+            return (0.0, 0.0, 0.0, 100.0, 100.0, 100.0)
+        xmin, ymin, zmin, xmax, ymax, zmax = bbox.Get()
+        return float(xmin), float(ymin), float(zmin), float(xmax), float(ymax), float(zmax)
+
+
+def _occ_volume_mm3(shape: Any) -> float:
+    with occ_locked():
+        props = GProp_GProps()
+        brepgprop.VolumeProperties(shape, props)
+        return float(props.Mass())
+
+
+def _has_valid_faces_or_solids(shape: Any) -> bool:
+    with occ_locked():
+        if shape is None or shape.IsNull():
+            return False
+        exp = TopExp_Explorer(shape, TopAbs_FACE)
+        return exp.More()
+
+
+def _extract_solids(main_shape: Any) -> List[Any]:
+    solids: List[Any] = []
+    with occ_locked():
+        exp = TopExp_Explorer(main_shape, TopAbs_SOLID)
+        while exp.More():
+            solids.append(topods.Solid(exp.Current()))
+            exp.Next()
+    return solids
+
+
+def _load_native_occ_shape(path_obj: Path) -> Tuple[Optional[Any], List[Any]]:
+    """Load `TopoDS_Shape` and decomposed `TopoDS_Solid` list via OpenCASCADE `STEPControl_Reader`."""
+    if not HAS_NATIVE_PYOCC:
+        return None, []
+    tmp_path: Optional[Path] = None
+    try:
+        path_is_ascii = True
+        try:
+            str(path_obj).encode("ascii")
+        except UnicodeEncodeError:
+            path_is_ascii = False
+
+        if path_is_ascii:
+            with occ_locked():
+                reader = STEPControl_Reader()
+                status = reader.ReadFile(str(path_obj))
+                if status == IFSelect_RetDone:
+                    reader.TransferRoots()
+                    main_shape = reader.OneShape()
+                    if _has_valid_faces_or_solids(main_shape):
+                        return main_shape, _extract_solids(main_shape)
+
+        # Copy to an ASCII temp path without holding the OCC lock (plain file I/O).
+        fd, tmp_name = tempfile.mkstemp(suffix=".stp", prefix="step2dxf_occ_")
+        import os
+        os.close(fd)
+        tmp_path = Path(tmp_name)
+        tmp_path.write_bytes(path_obj.read_bytes())
+        with occ_locked():
+            reader = STEPControl_Reader()
+            status = reader.ReadFile(str(tmp_path))
+            if status == IFSelect_RetDone:
+                reader.TransferRoots()
+                main_shape = reader.OneShape()
+                if _has_valid_faces_or_solids(main_shape):
+                    return main_shape, _extract_solids(main_shape)
+    except Exception:
+        pass
+    finally:
+        if tmp_path is not None and tmp_path.exists():
+            try:
+                tmp_path.unlink(missing_ok=True)
+            except Exception:
+                pass
+    return None, []
+
+
+def _cascade_unit_is_mm() -> bool:
+    if not HAS_NATIVE_PYOCC:
+        return True
+    try:
+        from OCC.Core.Interface import Interface_Static
+        with occ_locked():
+            unit = (Interface_Static.CVal("xstep.cascade.unit") or "MM").strip().upper()
+        return unit in {"MM", "MILLI", "MILLIMETRE", "MILLIMETER", "MILLIMETRES", "MILLIMETERS"}
+    except Exception:
+        return True
+
+
+def _estimate_raw_cartesian_extent(step_text: str) -> Optional[float]:
+    xs: List[float] = []
+    ys: List[float] = []
+    zs: List[float] = []
+    for match in _CARTESIAN_COORDS_RE.finditer(step_text or ""):
+        nums = [float(v) for v in _NUM_RE.findall(match.group(1))]
+        if len(nums) < 3:
+            continue
+        xs.append(nums[0])
+        ys.append(nums[1])
+        zs.append(nums[2])
+        if len(xs) >= 400:
+            break
+    if len(xs) < 2:
+        return None
+    extent = max(max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs))
+    if extent <= 1e-9:
+        return None
+    return float(extent)
+
+
+def _scale_topods(shape: Any, factor: float) -> Any:
+    if shape is None or abs(factor - 1.0) < 1e-12:
+        return shape
+    with occ_locked():
+        trsf = gp_Trsf()
+        trsf.SetScale(gp_Pnt(0.0, 0.0, 0.0), float(factor))
+        return BRepBuilderAPI_Transform(shape, trsf, True).Shape()
+
+
+def _ensure_occ_shape_in_mm(shape: Any, factor: float, step_text: str) -> Any:
+    """Scale a freshly-read OCC shape into millimetres only if the reader did not already convert."""
+    if shape is None or abs(factor - 1.0) < 1e-9:
+        return shape
+
+    raw_extent = _estimate_raw_cartesian_extent(step_text)
+    occ_bbox = compute_exact_bbox_pyocc(shape)
+    occ_extent = max(occ_bbox[3] - occ_bbox[0], occ_bbox[4] - occ_bbox[1], occ_bbox[5] - occ_bbox[2])
+    if raw_extent and occ_extent > 1e-9:
+        ratio = occ_extent / raw_extent
+        # File units * factor ≈ OCC size  →  the reader already delivered millimetres.
+        if abs(ratio - factor) <= max(0.15 * abs(factor), 0.25):
+            return shape
+        # OCC size still matches the raw file numbers  →  we must convert.
+        if abs(ratio - 1.0) <= 0.15:
+            return _scale_topods(shape, factor)
+        _LOG.warning(
+            "OCC length scale is ambiguous (ratio=%.4f, factor=%.4f); leaving the shape unscaled to avoid double-scaling",
+            ratio,
+            factor,
+        )
+        return shape
+
+    # No reliable raw extent: if CASCADE's target unit is already mm, do not scale again.
+    if _cascade_unit_is_mm():
+        return shape
+    return _scale_topods(shape, factor)
+
+
+def _extract_solid_names(step_text: str) -> List[str]:
+    if not step_text:
+        return []
+    return [m.group(1).strip() for m in _MSB_NAME_RE.finditer(step_text)]
+
+
+def _shape_wrapper(
+    occ_shape: Any,
+    path_obj: Path,
+    solid_seq: int,
+    bbox: Optional[Tuple[float, float, float, float, float, float]] = None,
+    solid_bboxes: Optional[List[Tuple[float, float, float, float, float, float]]] = None,
+    parsed_step: Optional[Dict[str, Any]] = None,
+) -> dict:
+    wrapper: dict = {
+        "occ_shape": occ_shape,
+        "path": str(path_obj),
+        "solid_seq": solid_seq,
+    }
+    if bbox is not None:
+        wrapper["bbox"] = bbox
+    if solid_bboxes is not None:
+        wrapper["solid_bboxes"] = solid_bboxes
+    if parsed_step is not None:
+        wrapper["parsed_step"] = parsed_step
+    return wrapper
+
+
+def _build_model_from_occ(
+    path_obj: Path,
+    drawing_no: str,
+    part_name: str,
+    material: str,
+    density_kg_mm3: float,
+    occ_main: Any,
+    factor: float,
+    step_text: str,
+) -> LoadedStepModel:
+    occ_main = _ensure_occ_shape_in_mm(occ_main, factor, step_text)
+    solids = _extract_solids(occ_main)
+    if not solids:
+        solids = [occ_main]
+
+    names = _extract_solid_names(step_text)
+    main_bbox = compute_exact_bbox_pyocc(occ_main)
+    # Only run pure-Python regex STEP parsing for built-in generated samples (or tiny non-cylindrical files);
+    # real external CAD STEP files already have complete native OpenCASCADE B-Rep geometry.
+    is_builtin_sample = ("STEP AP214 Generator" in step_text[:1200]) or ("'step2dxf'" in step_text[:1200])
+    parsed = None
+    if is_builtin_sample or (len(step_text) <= 2_000_000 and not occ_has_cylindrical_faces(occ_main)):
+        parsed = _try_parse_analytic_geometry(step_text)
+    bom: List[SolidPartSpec] = []
+    for idx, solid in enumerate(solids, start=1):
+        sb = compute_exact_bbox_pyocc(solid)
+        dx = round(max(1.0, sb[3] - sb[0]), 1)
+        dy = round(max(1.0, sb[4] - sb[1]), 1)
+        dz = round(max(1.0, sb[5] - sb[2]), 1)
+        dims = sorted([dx, dy, dz])
+        volume_mm3 = max(0.0, _occ_volume_mm3(solid))
+        w_kg = round(volume_mm3 * density_kg_mm3, 2)
+        raw_sname = names[idx - 1] if idx - 1 < len(names) else ""
+        if raw_sname and not raw_sname.startswith("Part_"):
+            custom_label = raw_sname
+        else:
+            custom_label = f"零件{idx}" if len(solids) > 1 else part_name
+        part_parsed = _parsed_step_for_solid(parsed, idx - 1, sb) if parsed else None
+        bom.append(
+            SolidPartSpec(
+                seq=idx,
+                code=f"{drawing_no}-{idx}",
+                name=f"{custom_label} {dims[0]:g}×{dims[1]:g}×{dims[2]:g}",
+                thickness=dims[0],
+                width=dims[1],
+                length=dims[2],
+                qty=1,
+                material=material,
+                unit_weight_kg=w_kg,
+                total_weight_kg=w_kg,
+                bbox=sb,
+                part_shape=_shape_wrapper(solid, path_obj, idx, bbox=sb, parsed_step=part_parsed),
+            )
+        )
+
+    total_w = round(sum(item.total_weight_kg for item in bom), 2)
+    return LoadedStepModel(
+        file_path=str(path_obj),
+        drawing_no=drawing_no,
+        part_name=part_name,
+        material=material,
+        shape=_shape_wrapper(
+            occ_main,
+            path_obj,
+            0,
+            bbox=main_bbox,
+            solid_bboxes=[item.bbox for item in bom],
+            parsed_step=parsed,
+        ),
+        bbox_3d=main_bbox,
+        bom_items=bom,
+        total_weight_kg=total_w,
+        solid_index=0,
+    )
+
+
+def load_step_model(
+    file_path: str | Path,
+    drawing_no: Optional[str] = None,
+    part_name: Optional[str] = None,
+    material: str = "45钢",
+    density_kg_mm3: float = 7.85e-6,
+) -> LoadedStepModel:
+    """
+    Load a 3D STEP (.stp / .step) file via OpenCASCADE (`STEPControl_Reader` + B-Rep topological analyzer),
+    automatically extract drawing number and part name from the filename when default placeholders
+    are passed, and decompose all constituent solids for BOM and sub-part detail drawings.
+
+    Native OCC is tried first. ``load_step_via_occ_bridge`` runs only if pythonocc is missing or the
+    native read fails. On a successful OCC load the already-read STEP text is still scanned in memory
+    for analytic CIRCLE / cylinder records, so generated samples keep hole dimensions without a
+    second file read.
+    """
+    path_obj = Path(file_path)
+    if not path_obj.exists():
+        raise FileNotFoundError(f"STEP 文件不存在: {path_obj}")
+
+    stem = path_obj.stem
+    is_default_dno = (drawing_no is None) or (str(drawing_no).strip() in ("", "GB-0001"))
+    is_default_pname = (part_name is None) or (str(part_name).strip() in ("", "机械零件", "工程结构件"))
+    if "_" in stem:
+        parts = stem.split("_", 1)
+        if is_default_dno:
+            drawing_no = parts[0].strip() or "GB-0001"
+        if is_default_pname:
+            part_name = parts[1].strip() or "机械零件"
+    else:
+        if is_default_dno:
+            drawing_no = stem
+        if is_default_pname:
+            part_name = stem
+
+    drawing_no = str(drawing_no or stem)
+    part_name = str(part_name or stem)
+
+    step_text = ""
+    try:
+        fsize = path_obj.stat().st_size
+        if HAS_NATIVE_PYOCC and fsize > 4_000_000:
+            # For large real CAD STEP assemblies, read only header + tail for unit detection & metadata
+            # instead of decoding tens of MB into Python strings.
+            with path_obj.open("rb") as fh:
+                head_b = fh.read(131072)
+                fh.seek(max(0, fsize - 131072))
+                tail_b = fh.read(131072)
+            step_text = (head_b + b"\n" + tail_b).decode("utf-8", errors="ignore")
+        else:
+            from core.font_resolver import read_text_universal
+            step_text = read_text_universal(path_obj)
+    except Exception:
+        step_text = ""
+
+    if HAS_NATIVE_PYOCC:
+        occ_main, _occ_solids = _load_native_occ_shape(path_obj)
+        if occ_main is not None:
+            factor = parse_step_length_to_mm_factor(step_text)
+            return _build_model_from_occ(
+                path_obj,
+                drawing_no,
+                part_name,
+                material,
+                density_kg_mm3,
+                occ_main,
+                factor,
+                step_text,
+            )
+
+    from engine.occ_bridge import load_step_via_occ_bridge
+    return load_step_via_occ_bridge(
+        path_obj=path_obj,
+        drawing_no=drawing_no,
+        part_name=part_name,
+        material=material,
+        density_kg_mm3=density_kg_mm3,
+    )

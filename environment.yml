@@ -1,0 +1,11 @@
+name: step2dxf-env
+channels:
+  - conda-forge
+dependencies:
+  - python>=3.10
+  - pythonocc-core>=7.7.2
+  - pyside6>=6.5.0
+  - ezdxf>=1.1.0
+  - shapely>=2.0.0
+  # matplotlib is optional (PNG preview). conda install -c conda-forge matplotlib
+  # pytest is optional (dev). conda install -c conda-forge pytest

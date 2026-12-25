@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "step2dxf"
+version = "3.3.0"
+description = "Industrial 3D STEP (.stp/.step) to 2D GB/T Engineering Drawing DXF System powered by OpenCASCADE (pythonocc-core), ezdxf, and PySide6"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+dependencies = [
+    "PySide6>=6.5.0",
+    "ezdxf>=1.1.0",
+    "shapely>=2.0.0",
+]
+
+[project.optional-dependencies]
+occ = ["pythonocc-core>=7.7.0"]
+preview = ["matplotlib>=3.7"]
+dev = ["pytest>=7.0", "matplotlib>=3.7"]
+build = ["pyinstaller>=6.0.0", "build>=1.0.0"]
+
+[project.scripts]
+step2dxf = "cli.runner_cli:main"
+step2dxf-gui = "gui.pyside_app:launch_pyside_workbench"
+
+[tool.setuptools.package-dir]
+"" = "src"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["core*", "dxf*", "engine*", "gui*", "cli*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

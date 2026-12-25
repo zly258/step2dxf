@@ -1,0 +1,31 @@
+# Build / packaging artifacts
+build/
+dist/
+*.spec.bak
+
+# Runtime output & logs
+logs/
+output/
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Scratch / tooling temp
+.tmp/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+
+# OS / editor
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/

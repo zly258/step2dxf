@@ -1,0 +1,85 @@
+# STEP2DXF User & Configuration Manual
+
+> Version: v3.3.0+  
+> Author: zly258 (GitHub: https://github.com/zly258 | Email: zhangly1403@qq.com)
+
+---
+
+## 1. Overview & Directory Layout
+
+**STEP2DXF** converts 3D STEP (`ISO-10303-21 AP203/AP214`) parts and assemblies into 2D engineering drawings with exact Hidden Line Removal (HLR), section views (`SECTION_AA`), detail views (`DETAIL_B`), GB/ISO/ASME/DIN automatic dimensioning, assembly BOM tables & balloons, coordinate hole tables, broken views for slender parts, AutoCAD-ready DXF export (single or merged multi-sheet), and vector PDF/PNG export.
+
+```text
+step2dxf/
+├── step2dxf.exe / main.py   # GUI & CLI entry point
+├── assets/icons/            # Application icons (.ico / .png / .svg)
+├── config/drawing_config.json  # Global default preferences
+├── docs/                    # Manuals (使用手册.md / USER_GUIDE.md)
+├── logs/                    # Daily categorized logs (app / convert / error)
+├── output/                  # Default export folders (dxf / pdf / previews / bom)
+├── projects/                # Per-model workspaces & built-in samples/
+└── templates/               # DXF frame & symbol block templates
+```
+
+---
+
+## 2. Launch, CLI & Packaging
+
+### 2.1 Running from Source
+```bash
+pip install -r requirements.txt
+# Optional OpenCASCADE 3D kernel:
+conda install -c conda-forge pythonocc-core
+
+python main.py
+python main.py convert projects/samples/GB-105_高压化工三通法兰截止阀体.stp -o output/dxf/valve.dxf
+python main.py batch projects/samples --out-dir output/dxf/batch
+```
+
+### 2.2 Building Standalone EXE + `.7z` Release
+Run `scripts\build_exe_7z.bat` on Windows, or:
+```bash
+python scripts/build_release.py --exe --format 7z --clean-outputs --out dist/step2dxf-v3.3.0-win64.7z
+```
+All runtime directories (`assets/`, `config/`, `docs/`, `templates/`, `projects/samples/`) are bundled automatically.
+
+---
+
+## 3. Canvas Navigation & UI Controls
+
+- **Pan Canvas**: Hold **Middle Mouse Button** or **Space + Left Mouse Drag** (never triggers accidental view dragging).
+- **Zoom**: Mouse wheel around cursor; press `F` to fit all views.
+- **Move Views**: Drag any view by >2 mm with Left Mouse Button when layout is unlocked. Toggle **Orthographic Snap (`Ctrl+Shift+M`)** to maintain Front/Top and Front/Left projection alignment.
+- **Lock Layout**: Click **Lock Layout** on the toolbar (auto-enabled after `Generate Dimensions (F5)`) to prevent accidental drags.
+- **Context Menu**: Right-click any view, dimension text, or blank canvas area to lock/unlock views, edit dimension text, switch dimension orientation, delete items, or trigger auto-layout/dimensioning.
+- **Toolbar Export Menu (`Export ▾`)**: Quick access to Current DXF, All DXFs (single merged or separate), Color PDF, B&W PDF, PNG Preview, and Full Engineering Package.
+
+---
+
+## 4. Keyboard Shortcuts
+
+| Action | Shortcut | Action | Shortcut |
+| :--- | :--- | :--- | :--- |
+| Open STEP Model | `Ctrl+O` | Auto Layout Views | `Ctrl+G` |
+| Batch Convert Folder | `Ctrl+Shift+B` | Generate Dimensions | `F5` |
+| Export Current DXF | `Ctrl+S` | Clear Dimensions | `Ctrl+Shift+D` |
+| Export All DXFs | `Ctrl+Shift+S` | Force Recalculate HLR | `Ctrl+R` |
+| Export Color / B&W PDF | `Ctrl+P` / `Ctrl+Alt+P` | 2D Drawing / 3D Model | `F2` / `F3` |
+| Export PNG Preview | `Ctrl+Shift+P` | Fit / Zoom | `F` / `Ctrl+=` / `Ctrl+-` |
+| Save Global Config | `Ctrl+Alt+S` | Grid / Ortho Snap | `Ctrl+M` / `Ctrl+Shift+M` |
+| Title Block / Dim / Layers / BOM | `Ctrl+T` / `Ctrl+D` / `Ctrl+L` / `Ctrl+B` | Undo / Redo / Delete | `Ctrl+Z` / `Ctrl+Y` / `Del` |
+
+---
+
+## 5. Key Workflows & Configuration Reference (`config/drawing_config.json`)
+
+Global preferences live in `config/drawing_config.json`, while per-model transient state (`custom_view_positions`, `custom_view_scales`, `custom_dim_text_overrides`, `locked_views`, `manual_annotations`, `tech_reqs_custom_xy`, `roughness_gen_custom_xy`, section/detail coordinates) is isolated inside `projects/<model>/` so opening a new model never inherits old coordinates.
+
+- **Paper & Scale**: Uncheck *Auto Paper* to pick `A4–A0` or `CUSTOM` (`width × height` mm). Uncheck *Auto Scale* to choose or type any scale (e.g. `1:15`, `2:1`). Generating dimensions (`F5`) preserves manual view positions, paper format, and scale.
+- **ISO View Scale**: ISO views stay at `1:1` relative to orthographic views whenever space permits, using the Row 2 right-hand bay if needed.
+- **Adaptive Typography**: `paper_text_scale_factor()` scales `text_height_mm` (`4.2 mm` base) and arrows across sheet sizes (`A4: 1.00`, `A3: 1.08`, `A2: 1.24`, `A1: 1.48`, `A0: 1.72`) and applies it consistently to `$DIMTXT`, dimension styles, balloons, and general roughness callouts.
+- **Major Config Groups**:
+  - *Standard & Projection*: `ui_language`, `drawing_standard`, `projection_standard`, `iso_view_dir`.
+  - *Sheet & Layout*: `auto_recommend_paper`, `paper_format`, `paper_width_mm`, `paper_height_mm`, `auto_view_scale`, `scale_label`, `view_spacing_mm`, `ortho_lock_drag`.
+  - *Dimensions & Annotations*: `dim_enable_overall`, `dim_enable_steps`, `dim_enable_hole_pos`, `dim_enable_hole_dia`, `dim_enable_radius`, `dim_enable_chamfer`, `dim_enable_avoidance`, `dim_max_per_view`, `enable_pcd_callout`, `enable_hole_table`, `enable_broken_view`, `enable_auto_fit_tolerance`, `assembly_dim_policy`.
+  - *Typography & Export*: `dxf_export_mode` (`COMPAT_R12`/`R2010`), `dxf_font_preset` (`TRUETYPE_ARIAL`/`GB_SHX_BIGFONT`), `dxf_enable_paper_space_viewport`, `text_height_mm`, `text_width_factor`, `arrow_length_mm`, `layers` (7 GB/T layers: `VISIBLE`, `HIDDEN`, `CENTER`, `DIMENSION`, `HATCH`, `BORDER_TITLE`, `LEADER_GDT`).

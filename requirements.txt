@@ -1,0 +1,6 @@
+# STEP2DXF core pip dependencies.
+# pythonocc-core comes from conda, not pip: conda install -c conda-forge pythonocc-core
+# matplotlib is optional (PNG preview, and a PDF fallback). pip install matplotlib
+PySide6>=6.5.0
+ezdxf>=1.1.0
+shapely>=2.0.0
