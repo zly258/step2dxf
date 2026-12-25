@@ -6,8 +6,8 @@ Combines:
      supporting multi-line entities, comments, reference resolution, GD&T
      tolerances, dimensional size & plus/minus tolerances, datum features,
      and surface texture representations.
-  2. An optional OpenCASCADE XCAF (`XCAFDoc_DimTolTool`) hook when `OCP` or
-     `OCC` is installed, gracefully falling back to the STEP text parser
+  2. An optional OpenCASCADE XCAF (`XCAFDoc_DimTolTool`) hook when `OCP` is
+     installed, gracefully falling back to the STEP text parser
      without ever crashing.
   3. Orthographic projection and view filtering (`map_pmi_to_2d_view`) onto
      `FRONT`, `TOP`, and `LEFT` 2D drawing views.
@@ -418,24 +418,19 @@ def _parse_pmi_from_step_text(step_text: str) -> List[PmiAnnotation]:
 def _try_extract_xcaf_pmi(step_path: Path) -> List[PmiAnnotation]:
     """
     Optional OpenCASCADE XCAF (`XCAFDoc_DimTolTool`) PMI extraction hook.
-    Gracefully returns `[]` if `OCP`/`OCC` XCAF is absent or the file cannot
+    Gracefully returns `[]` if `OCP` XCAF is absent or the file cannot
     be loaded into an XCAF document.
     """
     try:
+        from OCP.STEPCAFControl import STEPCAFControl_Reader
+        from OCP.TDocStd import TDocStd_Document
+        from OCP.TCollection import TCollection_ExtendedString
+        from OCP.XCAFDoc import XCAFDoc_DocumentTool
         try:
-            from OCP.STEPCAFControl import STEPCAFControl_Reader
-            from OCP.TDocStd import TDocStd_Document
-            from OCP.TCollection import TCollection_ExtendedString
-            from OCP.XCAFDoc import XCAFDoc_DocumentTool
-            from OCP.TDF import TDF_LabelSequence
-            from OCP.IFSelect import IFSelect_RetDone
+            from OCP.collections import Sequence_TDF_Label as TDF_LabelSequence
         except ImportError:
-            from OCC.Core.STEPCAFControl import STEPCAFControl_Reader  # type: ignore[no-redef]
-            from OCC.Core.TDocStd import TDocStd_Document  # type: ignore[no-redef]
-            from OCC.Core.TCollection import TCollection_ExtendedString  # type: ignore[no-redef]
-            from OCC.Core.XCAFDoc import XCAFDoc_DocumentTool  # type: ignore[no-redef]
-            from OCC.Core.TDF import TDF_LabelSequence  # type: ignore[no-redef]
-            from OCC.Core.IFSelect import IFSelect_RetDone  # type: ignore[no-redef]
+            from OCP.TDF import TDF_LabelSequence  # type: ignore[attr-defined,no-redef]
+        from OCP.IFSelect import IFSelect_RetDone
 
         doc = TDocStd_Document(TCollection_ExtendedString("MDTV-XCAF"))
         reader = STEPCAFControl_Reader()
