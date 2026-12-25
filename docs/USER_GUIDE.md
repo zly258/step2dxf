@@ -29,7 +29,7 @@ step2dxf/
 ```bash
 pip install -r requirements.txt
 # Optional OpenCASCADE 3D kernel:
-conda install -c conda-forge pythonocc-core
+pip install "cadquery-ocp>=8.0.1,<8.1"
 
 python main.py
 python main.py convert projects/samples/GB-105_高压化工三通法兰截止阀体.stp -o output/dxf/valve.dxf

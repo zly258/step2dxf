@@ -1,13 +1,13 @@
 """
 Stage 1: 3D STEP (.stp / .step) B-Rep Loader & Multi-Solid Assembly / Sub-Part Decomposer (`engine/step_reader.py`).
-Uses OpenCASCADE `pythonocc-core` (`STEPControl_Reader`, `TopExp_Explorer`, `BRepBndLib`, `BRepGProp`)
+Uses OpenCASCADE `cadquery-ocp (OCP)` (`STEPControl_Reader`, `TopExp_Explorer`, `BRepBndLib`, `BRepGProp`)
 with Windows non-ASCII/Chinese file path protection and structured B-Rep topological metadata extraction.
 
 When `STEPControl_Reader` succeeds, the file is loaded once and the native `TopoDS_Shape` is stored as
 `shape["occ_shape"]` (plus path / solid_seq metadata for HLR cache keys). Application-level lengths are
 millimetres. The already-read STEP text is also scanned in memory for analytic CIRCLE / cylinder records
 (used when the B-Rep has no cylindrical faces, as with this project's generated samples). The full
-``load_step_via_occ_bridge`` fallback is used only when pythonocc is missing or the native read fails.
+``load_step_via_occ_bridge`` fallback is used only when cadquery-ocp (OCP) is missing or the native read fails.
 """
 
 from __future__ import annotations
@@ -565,7 +565,7 @@ def load_step_model(
     automatically extract drawing number and part name from the filename when default placeholders
     are passed, and decompose all constituent solids for BOM and sub-part detail drawings.
 
-    Native OCC is tried first. ``load_step_via_occ_bridge`` runs only if pythonocc is missing or the
+    Native OCC is tried first. ``load_step_via_occ_bridge`` runs only if cadquery-ocp (OCP) is missing or the
     native read fails. On a successful OCC load the already-read STEP text is still scanned in memory
     for analytic CIRCLE / cylinder records, so generated samples keep hole dimensions without a
     second file read.

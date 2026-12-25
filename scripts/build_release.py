@@ -34,23 +34,8 @@ EXCLUDE_DIR_NAMES = {"__pycache__", ".git", ".pytest_cache", ".mypy_cache", "dis
 
 
 def _detect_preferred_occt_backend() -> str:
-    """
-    Detect real installed OCCT backend (`OCC` vs `OCP`) before importing `engine`
-    so `occ_compat` runtime shim never tricks PyInstaller into excluding `OCP`.
-    """
-    occ_spec = None
-    try:
-        occ_spec = importlib.util.find_spec("OCC")
-    except Exception:
-        occ_spec = None
-    # Ignore virtual meta_path shim from engine.occ_compat
-    has_real_occ = occ_spec is not None and getattr(occ_spec.loader, "__module__", "") != "engine.occ_compat"
-    has_ocp = importlib.util.find_spec("OCP") is not None
-    if has_real_occ:
-        return "OCC"
-    if has_ocp:
-        return "OCP"
-    return "NONE"
+    """Detect whether the `cadquery-ocp` (`OCP`) OCCT backend is installed."""
+    return "OCP" if importlib.util.find_spec("OCP") is not None else "NONE"
 
 
 def clean_temp_artifacts(root: Path, clean_outputs: bool = True) -> None:
@@ -159,7 +144,6 @@ def build_pyinstaller_exe(root: Path, backend: str) -> int:
         "--name=step2dxf",
         f"--icon={ico_path}",
         "--paths=src",
-        "--hidden-import=engine.occ_compat",
         "--hidden-import=gui.export_controller",
         "--hidden-import=gui.cad_canvas_items",
         "--hidden-import=gui.convert_worker",
@@ -183,11 +167,7 @@ def build_pyinstaller_exe(root: Path, backend: str) -> int:
         "--hidden-import=shapely",
         "--collect-data=ezdxf",
     ]
-    dynamic_excludes = list(PYINSTALLER_EXCLUDES) + ["PIL.AvifImagePlugin"]
-    if backend == "OCC":
-        dynamic_excludes.extend(["OCP", "cadquery_ocp"])
-    elif backend == "OCP":
-        dynamic_excludes.append("OCC")
+    dynamic_excludes = list(PYINSTALLER_EXCLUDES) + ["PIL.AvifImagePlugin", "OCC"]
     for mod in dynamic_excludes:
         cmd.append(f"--exclude-module={mod}")
     cmd.append(str(root / "main.py"))
@@ -206,10 +186,7 @@ def _prune_dist_dir(exe_dir: Path, backend: str, keep_sw_opengl: bool = False) -
         internal / "matplotlib" / "tests", internal / "numpy" / "tests",
         internal / "ezdxf" / "tests", internal / "shapely" / "tests",
     ]
-    if backend == "OCC":
-        remove_dirs.extend([internal / "OCP", internal / "cadquery_ocp.libs", internal / "cadquery"])
-    elif backend == "OCP":
-        remove_dirs.append(internal / "OCC")
+    remove_dirs.append(internal / "OCC")
 
     qt_plugins = internal / "PySide6" / "plugins"
     if qt_plugins.is_dir():

@@ -237,12 +237,12 @@ class TestPhase5Structure(unittest.TestCase):
         pyproject = tomllib.loads((APP_ROOT_DIR / "pyproject.toml").read_text(encoding="utf-8"))
         hard_deps = list(pyproject["project"]["dependencies"])
         self.assertFalse(
-            any("pythonocc-core" in dep for dep in hard_deps),
-            "pythonocc-core must not be a hard pip dependency",
+            any("cadquery-ocp" in dep.lower() or "occ" in dep.lower() for dep in hard_deps),
+            "OCCT bindings (cadquery-ocp) must not be a hard pip dependency",
         )
         extras = pyproject["project"]["optional-dependencies"]
         self.assertIn("occ", extras)
-        self.assertTrue(any("pythonocc-core" in dep for dep in extras["occ"]))
+        self.assertTrue(any("cadquery-ocp" in dep for dep in extras["occ"]))
         self.assertIn("dev", extras)
         self.assertTrue(any(dep.startswith("pytest") for dep in extras["dev"]))
         preview_or_dev = list(extras.get("preview") or []) + list(extras["dev"])
@@ -252,19 +252,17 @@ class TestPhase5Structure(unittest.TestCase):
         )
 
         requirements = (APP_ROOT_DIR / "requirements.txt").read_text(encoding="utf-8")
-        self.assertIn("conda", requirements.lower())
-        self.assertIn("pythonocc-core", requirements)
+        self.assertIn("cadquery-ocp", requirements)
         self.assertIn("matplotlib", requirements.lower())
         req_install_lines = [
             ln.strip()
             for ln in requirements.splitlines()
             if ln.strip() and not ln.strip().startswith("#")
         ]
-        self.assertFalse(any(ln.startswith("pythonocc-core") for ln in req_install_lines))
         self.assertFalse(any(ln.startswith("matplotlib") for ln in req_install_lines))
 
         env_yml = (APP_ROOT_DIR / "environment.yml").read_text(encoding="utf-8")
-        self.assertIn("pythonocc-core", env_yml)
+        self.assertIn("cadquery-ocp", env_yml)
         self.assertIn("matplotlib", env_yml.lower())
 
     def test_canvas_items_split_and_reexport(self) -> None:

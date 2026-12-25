@@ -3,9 +3,11 @@ channels:
   - conda-forge
 dependencies:
   - python>=3.10
-  - pythonocc-core>=7.7.2
   - pyside6>=6.5.0
   - ezdxf>=1.1.0
   - shapely>=2.0.0
+  - pip
+  - pip:
+      - cadquery-ocp>=8.0.1,<8.1
   # matplotlib is optional (PNG preview). conda install -c conda-forge matplotlib
   # pytest is optional (dev). conda install -c conda-forge pytest
