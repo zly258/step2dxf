@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-PySide6 + pythonocc-core 极简三维 STEP 模型外形查看与结构树联动组件 (`src/gui/occ_3d_viewer.py`)。
+PySide6 + cadquery-ocp (OCP) 极简三维 STEP 模型外形查看与结构树联动组件 (`src/gui/occ_3d_viewer.py`)。
 
 设计定位（去除与主界面重复的导出、材料表等冗余控件，专注三维模型查看与联动）：
 1. 顶部工具条仅保留：
@@ -12,11 +12,12 @@ PySide6 + pythonocc-core 极简三维 STEP 模型外形查看与结构树联动�
    - 模型尺寸/体积/质量概要信息栏
    - 全高 `STEP 结构树`（支持复选框勾选零件显隐、点击树节点高亮并聚焦三维零件、在 3D 视口中点选零件反向高亮结构树节点）。
 3. 底层稳定性保障：
-   - 窗口显式映射 (`showEvent` 且 `canvas.width() >= 100`) 后再执行 `InitDriver()`，杜绝 Windows 下 `TKOpenGl.WinSystem` 报错；
+   - 窗口显式映射 (`showEvent` 且 `canvas.width() >= 100`) 后再执行 `init_occt()`，杜绝 Windows 下 `TKOpenGl.WinSystem` 报错；
    - 自动将 `LoadedStepModel` 解析或重建为原生 C++ `TopoDS_Shape` 并缓存在 `_NATIVE_TOPODS_CACHE` 与 `self.ais_cache` 中，杜绝 `new_AIS_Shape` 类型错误。
 """
 from __future__ import annotations
 
+import ctypes
 import math
 import os
 import re
@@ -49,32 +50,80 @@ from engine.occ_guard import occ_locked
 from gui.logo_icon import get_app_icon
 
 try:
-    from OCC.Core.AIS import AIS_Shape, AIS_Shaded, AIS_WireFrame
-    from OCC.Core.Aspect import Aspect_TOL_SOLID
-    from OCC.Core.Bnd import Bnd_Box
-    from OCC.Core.BRep import BRep_Builder
-    from OCC.Core.BRepAlgoAPI import BRepAlgoAPI_Cut
-    from OCC.Core.BRepBndLib import brepbndlib
-    from OCC.Core.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCylinder
-    from OCC.Core.gp import gp_Ax2, gp_Dir, gp_Pnt
-    from OCC.Core.Graphic3d import (
+    from OCP.AIS import AIS_Shape, AIS_Shaded, AIS_WireFrame
+    from OCP.Aspect import Aspect_TOL_SOLID
+    from OCP.Bnd import Bnd_Box
+    from OCP.BRep import BRep_Builder
+    from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut
+    from OCP.BRepBndLib import BRepBndLib
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCylinder
+    from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
+    from OCP.Graphic3d import (
         Graphic3d_MaterialAspect,
         Graphic3d_NOM_DEFAULT,
         Graphic3d_TOR_SPECULAR,
     )
-    from OCC.Core.IFSelect import IFSelect_RetDone
-    from OCC.Core.Prs3d import Prs3d_IsoAspect, Prs3d_LineAspect
-    from OCC.Core.Quantity import Quantity_Color, Quantity_TOC_RGB
-    from OCC.Core.STEPControl import STEPControl_Reader
-    from OCC.Core.TopAbs import TopAbs_FACE, TopAbs_SOLID
-    from OCC.Core.TopExp import TopExp_Explorer
-    from OCC.Core.TopoDS import TopoDS_Compound, TopoDS_Shape, topods
+    from OCP.IFSelect import IFSelect_RetDone
+    from OCP.Prs3d import Prs3d_IsoAspect, Prs3d_LineAspect
+    from OCP.Quantity import Quantity_Color, Quantity_TOC_RGB
+    from OCP.STEPControl import STEPControl_Reader
+    from OCP.TopAbs import TopAbs_FACE, TopAbs_SOLID
+    from OCP.TopExp import TopExp_Explorer
+    from OCP.TopoDS import TopoDS, TopoDS_Compound, TopoDS_Shape
 
     HAS_OCC_CORE = True
 except Exception:
     HAS_OCC_CORE = False
     TopoDS_Shape = Any  # type: ignore
     AIS_Shape = Any  # type: ignore
+
+try:
+    from OCP.AIS import (
+        AIS_InteractiveContext,
+        AIS_SelectionScheme_Replace,
+        AIS_SelectionScheme_XOR,
+    )
+    from OCP.Aspect import Aspect_DisplayConnection, Aspect_NeutralWindow
+    from OCP.OpenGl import OpenGl_GraphicDriver
+    from OCP.V3d import V3d_Viewer
+
+    HAS_OCC_VIEW = HAS_OCC_CORE
+except Exception:
+    HAS_OCC_VIEW = False
+    AIS_InteractiveContext = Any  # type: ignore
+    AIS_SelectionScheme_Replace = None  # type: ignore
+    AIS_SelectionScheme_XOR = None  # type: ignore
+    Aspect_DisplayConnection = Any  # type: ignore
+    Aspect_NeutralWindow = Any  # type: ignore
+    OpenGl_GraphicDriver = Any  # type: ignore
+    V3d_Viewer = Any  # type: ignore
+
+
+def _make_win_capsule(win_id: int) -> Any:
+    """将 Qt 原生窗口句柄封装为 PyCapsule，供 Aspect_NeutralWindow.SetNativeHandle 使用。"""
+    py_capsule_new = ctypes.pythonapi.PyCapsule_New
+    py_capsule_new.restype = ctypes.py_object
+    py_capsule_new.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_void_p]
+    return py_capsule_new(ctypes.c_void_p(int(win_id)), None, None)
+
+
+def _enum_attr(cls: Any, flat_name: str, enum_cls_name: str) -> Any:
+    """兼容 OCCT 7.x / 8.x scoped enum 的安全读取 helper。"""
+    if hasattr(cls, flat_name):
+        return getattr(cls, flat_name)
+    enum_cls = getattr(cls, enum_cls_name, None)
+    if enum_cls is not None and hasattr(enum_cls, flat_name):
+        return getattr(enum_cls, flat_name)
+    raise AttributeError(f"Cannot resolve enum {cls.__name__}.{flat_name} (or .{enum_cls_name}.{flat_name})")
+
+
+_PROJ_MAP: Dict[str, Tuple[Tuple[float, float, float], Tuple[float, float, float]]] = {
+    "front": ((0.0, 0.0, 1.0), (0.0, 1.0, 0.0)),
+    "top": ((0.0, 1.0, 0.0), (0.0, 0.0, -1.0)),
+    "left": ((-1.0, 0.0, 0.0), (0.0, 1.0, 0.0)),
+    "right": ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0)),
+    "iso": ((1.0, 1.0, 1.0), (0.0, 1.0, 0.0)),
+}
 
 
 _DEV_COEFF = 0.001
@@ -461,7 +510,7 @@ def _resolve_model_topods_shapes(
             exp = TopExp_Explorer(native_main, TopAbs_SOLID)
             while exp.More():
                 try:
-                    s_item = topods.Solid(exp.Current())
+                    s_item = TopoDS.Solid(exp.Current())
                     if _is_valid_topods_shape(s_item):
                         solids.append(s_item)
                 except Exception:
@@ -822,103 +871,319 @@ class _Fallback3dProjectionCanvas(QWidget):
         p.end()
 
 
-def _create_occ_qt_canvas(parent_widget: QWidget):
-    if not HAS_OCC_CORE:
-        return _Fallback3dProjectionCanvas(parent_widget, parent_widget), False
-    try:
-        from OCC.Display.backend import load_backend
-        load_backend("pyside6")
-        from OCC.Display.qtDisplay import qtViewer3d
+class _OcctNeutralViewport(QWidget):
+    """OCP 原生 Aspect_NeutralWindow + OpenGl_GraphicDriver + V3d_View + AIS_InteractiveContext 视口组件。"""
 
-        class _SoftViewer3d(qtViewer3d):
-            _CLICK_PX = 6
+    sig_topods_selected = Signal(list)
+    _CLICK_PX = 6
 
-            def _pixel_ratio(self) -> float:
+    def __init__(self, parent: Optional[QWidget] = None) -> None:
+        super().__init__(parent)
+        wa = getattr(Qt, "WidgetAttribute", None)
+        for attr_name in (
+            "WA_PaintOnScreen",
+            "WA_NoSystemBackground",
+            "WA_NativeWindow",
+            "WA_DontCreateNativeAncestors",
+        ):
+            flag = getattr(wa, attr_name, None) if wa is not None else getattr(Qt, attr_name, None)
+            if flag is not None and hasattr(self, "setAttribute"):
                 try:
-                    return float(self.devicePixelRatioF())
+                    self.setAttribute(flag, True)
                 except Exception:
-                    try:
-                        return float(self.devicePixelRatio())
-                    except Exception:
-                        return 1.0
+                    pass
+        if hasattr(self, "setMouseTracking"):
+            try:
+                self.setMouseTracking(True)
+            except Exception:
+                pass
+        fp = getattr(Qt, "FocusPolicy", None)
+        strong_focus = getattr(fp, "StrongFocus", None) if fp is not None else getattr(Qt, "StrongFocus", None)
+        if strong_focus is not None and hasattr(self, "setFocusPolicy"):
+            try:
+                self.setFocusPolicy(strong_focus)
+            except Exception:
+                pass
 
-            def _on_left_drag(self, pt):
-                dx = abs(pt.x() - self.dragStartPosX)
-                dy = abs(pt.y() - self.dragStartPosY)
+        self._ready = False
+        self._display_conn: Any = None
+        self._driver: Any = None
+        self._viewer: Any = None
+        self._view: Any = None
+        self._win: Any = None
+        self._context: Any = None
+
+        self._drag_mode = ""  # "orbit" | "pan" | "zoom"
+        self._press_pos: Any = None
+        self._last_pos: Any = None
+        self._orbit_started = False
+
+    def paintEngine(self) -> Any:
+        return None
+
+    def paintEvent(self, _event: Any) -> None:
+        if self._ready and self._view is not None and self.isVisible():
+            try:
+                with occ_locked():
+                    self._view.Redraw()
+            except Exception:
+                pass
+
+    def _dpr(self) -> float:
+        try:
+            return max(1.0, float(self.devicePixelRatioF()))
+        except Exception:
+            try:
+                return max(1.0, float(self.devicePixelRatio()))
+            except Exception:
+                return 1.0
+
+    def _phys(self, lx: float, ly: float) -> Tuple[int, int]:
+        d = self._dpr()
+        return int(round(lx * d)), int(round(ly * d))
+
+    def _phys_size(self) -> Tuple[int, int]:
+        d = self._dpr()
+        return (
+            max(1, int(round(max(1, self.width()) * d))),
+            max(1, int(round(max(1, self.height()) * d))),
+        )
+
+    def _event_pos(self, event: Any) -> Any:
+        return event.position().toPoint() if hasattr(event, "position") else event.pos()
+
+    def init_occt(self) -> bool:
+        if self._ready:
+            return True
+        if not HAS_OCC_VIEW or not HAS_OCC_CORE:
+            return False
+        if not hasattr(self, "winId"):
+            return False
+        with occ_locked():
+            self._display_conn = Aspect_DisplayConnection()
+            self._driver = OpenGl_GraphicDriver(self._display_conn)
+            self._viewer = V3d_Viewer(self._driver)
+            self._viewer.SetDefaultLights()
+            self._viewer.SetLightOn()
+            self._view = self._viewer.CreateView()
+
+            w, h = self._phys_size()
+            self._win = Aspect_NeutralWindow()
+            self._win.SetNativeHandle(_make_win_capsule(int(self.winId())))
+            self._win.SetSize(w, h)
+            self._view.SetWindow(self._win)
+            if not self._win.IsMapped():
+                self._win.Map()
+
+            self._view.SetBackgroundColor(Quantity_Color(*_BG_COLOR, Quantity_TOC_RGB))
+            try:
+                params = self._view.ChangeRenderingParams()
+                params.NbMsaaSamples = 0
+            except Exception:
+                pass
+
+            self._context = AIS_InteractiveContext(self._viewer)
+            self._context.SetDisplayMode(AIS_Shaded, False)
+            _apply_drawer(self._context.DefaultDrawer())
+
+            proj, up = _PROJ_MAP["iso"]
+            self._view.SetProj(*proj)
+            self._view.SetUp(*up)
+            self._view.MustBeResized()
+            self._view.Redraw()
+            self._ready = True
+        return True
+
+    def sync_size(self) -> None:
+        if not self._ready or self._win is None or self._view is None:
+            return
+        w, h = self._phys_size()
+        try:
+            with occ_locked():
+                self._win.SetSize(w, h)
+                self._view.MustBeResized()
+        except Exception:
+            pass
+
+    def set_standard_view(self, mode: str, fit: bool = True) -> None:
+        if not self._ready or self._view is None:
+            return
+        with occ_locked():
+            if mode in _PROJ_MAP:
+                proj, up = _PROJ_MAP[mode]
+                self._view.SetProj(*proj)
+                self._view.SetUp(*up)
+            self._view.MustBeResized()
+            if fit or mode == "fit":
+                self._view.FitAll(0.05, False)
+                self._view.ZFitAll()
+            self._view.Redraw()
+
+    def fit_all(self) -> None:
+        if not self._ready or self._view is None:
+            return
+        with occ_locked():
+            self._view.FitAll(0.05, False)
+            self._view.ZFitAll()
+            self._view.Redraw()
+
+    def _collect_selected_shapes(self) -> List[TopoDS_Shape]:
+        picked: List[TopoDS_Shape] = []
+        if self._context is None:
+            return picked
+        self._context.InitSelected()
+        while self._context.MoreSelected():
+            shp = None
+            try:
+                shp = self._context.SelectedShape()
+            except Exception:
+                shp = None
+            if not _is_valid_topods_shape(shp):
+                try:
+                    inter = self._context.SelectedInteractive()
+                    if inter is not None and hasattr(inter, "Shape"):
+                        shp = inter.Shape()
+                except Exception:
+                    shp = None
+            if _is_valid_topods_shape(shp):
+                picked.append(shp)
+            self._context.NextSelected()
+        return picked
+
+    def mousePressEvent(self, event: Any) -> None:
+        if not self._ready or self._view is None:
+            return
+        pt = self._event_pos(event)
+        self._last_pos = pt
+        btn = event.button()
+        if btn == Qt.MouseButton.LeftButton:
+            self._press_pos = pt
+            self._drag_mode = "orbit"
+            self._orbit_started = False
+        elif btn == Qt.MouseButton.MiddleButton:
+            self._drag_mode = "pan"
+        elif btn == Qt.MouseButton.RightButton:
+            self._drag_mode = "zoom"
+
+    def mouseMoveEvent(self, event: Any) -> None:
+        if not self._ready or self._view is None:
+            return
+        pt = self._event_pos(event)
+        buttons = event.buttons()
+        shift = bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier)
+        dpr = self._dpr()
+
+        if buttons == Qt.MouseButton.LeftButton and not shift and self._drag_mode == "orbit":
+            if self._press_pos is not None:
+                dx = abs(pt.x() - self._press_pos.x())
+                dy = abs(pt.y() - self._press_pos.y())
                 if max(dx, dy) <= self._CLICK_PX:
                     return
-                super()._on_left_drag(pt)
+                with occ_locked():
+                    if not self._orbit_started:
+                        spx, spy = self._phys(self._press_pos.x(), self._press_pos.y())
+                        self._view.StartRotation(spx, spy)
+                        self._orbit_started = True
+                    px, py = self._phys(pt.x(), pt.y())
+                    self._view.Rotation(px, py)
+                    self._view.Redraw()
+            self._last_pos = pt
+            return
 
-            def mouseReleaseEvent(self, event):
-                pt = event.pos()
-                shift = bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier)
-                if event.button() == Qt.MouseButton.LeftButton:
-                    if hasattr(self, "_on_left_release"):
-                        self._on_left_release()
-                    ratio = self._pixel_ratio()
-                    x = int(round(pt.x() * ratio))
-                    y = int(round(pt.y() * ratio))
-                    if getattr(self, "_select_area", False):
-                        xmin, ymin, dx, dy = self._drawbox
-                        self._display.SelectArea(
-                            int(round(xmin * ratio)),
-                            int(round(ymin * ratio)),
-                            int(round((xmin + dx) * ratio)),
-                            int(round((ymin + dy) * ratio)),
-                        )
-                        self._select_area = False
-                    elif shift:
+        if buttons == Qt.MouseButton.MiddleButton and self._drag_mode == "pan":
+            if self._last_pos is not None:
+                dx = int(round((pt.x() - self._last_pos.x()) * _PAN_SCALE * dpr))
+                dy = int(round((pt.y() - self._last_pos.y()) * _PAN_SCALE * dpr))
+                if dx != 0 or dy != 0:
+                    with occ_locked():
+                        self._view.Pan(dx, -dy)
+                        self._view.Redraw()
+            self._last_pos = pt
+            return
+
+        if buttons == Qt.MouseButton.RightButton and not shift and self._drag_mode == "zoom":
+            if self._last_pos is not None:
+                sx, sy = self._phys(self._last_pos.x(), self._last_pos.y())
+                ex = sx + int(round((pt.x() - self._last_pos.x()) * _DRAG_ZOOM_SCALE * dpr))
+                ey = sy + int(round((pt.y() - self._last_pos.y()) * _DRAG_ZOOM_SCALE * dpr))
+                if ex != sx or ey != sy:
+                    with occ_locked():
                         try:
-                            self._display.ShiftSelect(x, y)
+                            self._view.StartZoomAtPoint(sx, sy)
+                            self._view.ZoomAtPoint(sx, sy, ex, ey)
+                            self._view.Redraw()
                         except Exception:
-                            self._display.Select(x, y)
-                        self.sig_topods_selected.emit(self._display.selected_shapes)
-                    else:
-                        self._display.Select(x, y)
-                        self.sig_topods_selected.emit(list(self._display.selected_shapes or []))
-                    self.cursor = "arrow"
-                    return
-                super().mouseReleaseEvent(event)
+                            try:
+                                delta_y = self._last_pos.y() - pt.y()
+                                self._view.SetZoom(1.0 + delta_y * 0.005)
+                                self._view.Redraw()
+                            except Exception:
+                                pass
+            self._last_pos = pt
+            return
 
-            def wheelEvent(self, event):
-                delta = event.angleDelta().y()
-                if delta == 0:
-                    return
-                notches = max(1, abs(int(round(delta / 120.0)))) if abs(delta) >= 60 else 1
-                factor = _WHEEL_ZOOM ** notches if delta > 0 else (1.0 / _WHEEL_ZOOM) ** notches
-                if self._display is not None:
-                    self._display.ZoomFactor(factor)
+    def mouseReleaseEvent(self, event: Any) -> None:
+        if not self._ready or self._view is None:
+            return
+        pt = self._event_pos(event)
+        shift = bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier)
+        if event.button() == Qt.MouseButton.LeftButton:
+            is_click = (
+                self._press_pos is not None
+                and max(abs(pt.x() - self._press_pos.x()), abs(pt.y() - self._press_pos.y())) <= self._CLICK_PX
+            )
+            if is_click and self._context is not None:
+                px, py = self._phys(pt.x(), pt.y())
+                picked: List[TopoDS_Shape] = []
+                try:
+                    with occ_locked():
+                        self._context.MoveTo(px, py, self._view, False)
+                        scheme = AIS_SelectionScheme_XOR if shift else AIS_SelectionScheme_Replace
+                        if scheme is not None:
+                            self._context.SelectDetected(scheme)
+                        else:
+                            self._context.SelectDetected()
+                        picked = self._collect_selected_shapes()
+                        self._view.Redraw()
+                except Exception:
+                    picked = []
+                self.sig_topods_selected.emit(picked)
+        self._press_pos = None
+        self._drag_mode = ""
+        self._orbit_started = False
 
-            def mouseMoveEvent(self, evt):
-                pt = evt.pos()
-                buttons = evt.buttons()
-                shift = bool(evt.modifiers() & Qt.KeyboardModifier.ShiftModifier)
-                if buttons == Qt.MouseButton.LeftButton and not shift:
-                    self._on_left_drag(pt)
-                    return
-                if buttons == Qt.MouseButton.RightButton and not shift:
-                    self.cursor = "zoom"
-                    self._display.Repaint()
-                    sx, sy = self.dragStartPosX, self.dragStartPosY
-                    ex = sx + (pt.x() - sx) * _DRAG_ZOOM_SCALE
-                    ey = sy + (pt.y() - sy) * _DRAG_ZOOM_SCALE
-                    self._display.DynamicZoom(int(abs(sx)), int(abs(sy)), int(abs(ex)), int(abs(ey)))
-                    self.dragStartPosX = pt.x()
-                    self.dragStartPosY = pt.y()
-                    self._drawbox = False
-                    return
-                if buttons == Qt.MouseButton.MiddleButton:
-                    dx = int((pt.x() - self.dragStartPosX) * _PAN_SCALE)
-                    dy = int((pt.y() - self.dragStartPosY) * _PAN_SCALE)
-                    self.dragStartPosX = pt.x()
-                    self.dragStartPosY = pt.y()
-                    self.cursor = "pan"
-                    self._display.Pan(dx, -dy)
-                    self._drawbox = False
-                    return
-                super().mouseMoveEvent(evt)
+    def wheelEvent(self, event: Any) -> None:
+        if not self._ready or self._view is None or not self.isVisible():
+            return
+        delta = event.angleDelta().y()
+        if delta == 0:
+            return
+        notches = max(1, abs(int(round(delta / 120.0)))) if abs(delta) >= 60 else 1
+        factor = _WHEEL_ZOOM ** notches if delta > 0 else (1.0 / _WHEEL_ZOOM) ** notches
+        pt = self._event_pos(event)
+        px, py = self._phys(pt.x(), pt.y())
+        try:
+            with occ_locked():
+                self._view.StartZoomAtPoint(px, py)
+                dx = int(round(120.0 * (factor - 1.0)))
+                self._view.ZoomAtPoint(px, py, px + dx, py)
+                self._view.Redraw()
+        except Exception:
+            try:
+                with occ_locked():
+                    self._view.SetZoom(factor)
+                    self._view.Redraw()
+            except Exception:
+                pass
+        if hasattr(event, "accept"):
+            event.accept()
 
-        canvas = _SoftViewer3d(parent_widget)
+
+def _create_occ_qt_canvas(parent_widget: QWidget):
+    if not HAS_OCC_VIEW:
+        return _Fallback3dProjectionCanvas(parent_widget, parent_widget), False
+    try:
+        canvas = _OcctNeutralViewport(parent_widget)
         return canvas, True
     except Exception:
         return _Fallback3dProjectionCanvas(parent_widget, parent_widget), False
@@ -1020,6 +1285,7 @@ class Occ3dViewerWidget(QWidget):
 
         # 中部左右分栏：左侧全高 STEP 结构树（显隐与高亮联动），右侧 OCCT 3D 交互视口
         splitter = QSplitter(Qt.Horizontal, self)
+        self._splitter = splitter
         root_lay.addWidget(splitter, 1)
 
         left_panel = QWidget(splitter)
@@ -1090,15 +1356,21 @@ class Occ3dViewerWidget(QWidget):
         if not self._occ_inited or not self._has_native_occ_canvas or self.view is None:
             return
         try:
-            self.view.MustBeResized()
+            if hasattr(self.canvas, "sync_size"):
+                self.canvas.sync_size()
+            else:
+                with occ_locked():
+                    self.view.MustBeResized()
             if (
                 self._need_fit
                 and self._model_ready
                 and self.canvas.width() >= 100
                 and self.canvas.height() >= 100
             ):
-                self.display.FitAll()
-                self.view.Redraw()
+                with occ_locked():
+                    self.view.FitAll(0.05, False)
+                    self.view.ZFitAll()
+                    self.view.Redraw()
                 self._need_fit = False
         except Exception:
             pass
@@ -1120,6 +1392,32 @@ class Occ3dViewerWidget(QWidget):
             self.refresh_display(recompute_hlr=False)
             self._resize_view_and_maybe_fit()
 
+    def _fallback_to_projection_canvas(self) -> None:
+        self._has_native_occ_canvas = False
+        self.display = None
+        self.context = None
+        self.view = None
+        self._occ_inited = True
+        if isinstance(self.canvas, _Fallback3dProjectionCanvas):
+            return
+        try:
+            fb = _Fallback3dProjectionCanvas(self, self)
+            if hasattr(fb, "setMinimumSize"):
+                fb.setMinimumSize(420, 320)
+            old_canvas = self.canvas
+            splitter = getattr(self, "_splitter", None)
+            if splitter is not None and hasattr(splitter, "replaceWidget") and hasattr(splitter, "indexOf"):
+                idx = splitter.indexOf(old_canvas)
+                if idx >= 0:
+                    splitter.replaceWidget(idx, fb)
+                    if hasattr(old_canvas, "deleteLater"):
+                        old_canvas.deleteLater()
+                    self.canvas = fb
+                    return
+            self.canvas = fb
+        except Exception:
+            pass
+
     def _ensure_occ_viewport_inited(self) -> None:
         if self._occ_inited:
             return
@@ -1129,30 +1427,20 @@ class Occ3dViewerWidget(QWidget):
         if not self._is_canvas_ready_for_gl():
             return
         try:
-            self.canvas.InitDriver()
-            self.display = self.canvas._display
-            self.context = self.display.Context
-            self.view = self.display.View
-
-            self.view.SetBackgroundColor(Quantity_Color(*_BG_COLOR, Quantity_TOC_RGB))
-            try:
-                params = self.view.ChangeRenderingParams()
-                params.NbMsaaSamples = 0
-            except Exception:
-                pass
-
-            drawer = self.context.DefaultDrawer()
-            _apply_drawer(drawer)
-            self.display.View_Iso()
-            self.view.MustBeResized()
+            ok = bool(self.canvas.init_occt())
+            if not ok or self.canvas._context is None or self.canvas._view is None:
+                self._fallback_to_projection_canvas()
+                return
+            self.display = None
+            self.context = self.canvas._context
+            self.view = self.canvas._view
             self._occ_inited = True
             try:
                 self.canvas.sig_topods_selected.connect(self._on_shapes_selected)
             except Exception:
                 pass
         except Exception:
-            self._has_native_occ_canvas = False
-            self._occ_inited = True
+            self._fallback_to_projection_canvas()
 
     def load_step_file(self, step_path: Path | str) -> None:
         from engine.step_reader import load_step_model
@@ -1585,25 +1873,23 @@ class Occ3dViewerWidget(QWidget):
     def _set_standard_view(self, mode: str) -> None:
         if not self._occ_inited:
             self._ensure_occ_viewport_inited()
-        if not self._occ_inited or not self._has_native_occ_canvas or self.display is None:
+        if not self._occ_inited or not self._has_native_occ_canvas or self.view is None:
             if hasattr(self.canvas, "set_view_angles"):
                 self.canvas.set_view_angles(mode)
             return
         try:
-            with occ_locked():
-                if mode == "iso":
-                    self.display.View_Iso()
-                elif mode == "front":
-                    self.display.View_Front()
-                elif mode == "top":
-                    self.display.View_Top()
-                elif mode == "left":
-                    self.display.View_Left()
-                elif mode == "right":
-                    self.display.View_Right()
-                if self.view is not None:
+            if hasattr(self.canvas, "set_standard_view"):
+                self.canvas.set_standard_view(mode, fit=True)
+            else:
+                with occ_locked():
+                    if mode in _PROJ_MAP:
+                        proj, up = _PROJ_MAP[mode]
+                        self.view.SetProj(*proj)
+                        self.view.SetUp(*up)
                     self.view.MustBeResized()
-                self.display.FitAll()
+                    self.view.FitAll(0.05, False)
+                    self.view.ZFitAll()
+                    self.view.Redraw()
         except Exception:
             pass
 
@@ -1613,14 +1899,22 @@ class Occ3dViewerWidget(QWidget):
         try:
             with occ_locked():
                 box = Bnd_Box()
-                brepbndlib.Add(shape, box)
-                xmin, ymin, zmin, xmax, ymax, zmax = box.Get()
-                self.view.FitAll(xmin, ymin, zmin, xmax, ymax, zmax, 0.2)
+                BRepBndLib.Add_s(shape, box)
+                if box.IsVoid():
+                    self.view.FitAll(0.05, False)
+                else:
+                    self.view.FitAll(box, 0.2, False)
+                self.view.ZFitAll()
                 self.view.Redraw()
         except Exception:
-            if self.display is not None:
-                with occ_locked():
-                    self.display.FitAll()
+            if self.view is not None:
+                try:
+                    with occ_locked():
+                        self.view.FitAll(0.05, False)
+                        self.view.ZFitAll()
+                        self.view.Redraw()
+                except Exception:
+                    pass
 
     def _shape_for_key(self, key: Optional[str]):
         if key in (None, "__ROOT__", "__FINAL__"):
