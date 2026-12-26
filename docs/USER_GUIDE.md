@@ -1,7 +1,8 @@
 # STEP2DXF User & Configuration Manual
 
 > Version: v3.3.0+  
-> Author: zly258 (GitHub: https://github.com/zly258 | Email: zhangly1403@qq.com)
+> Author: zly258 (GitHub: https://github.com/zly258 | Email: zhangly1403@qq.com)  
+> License: GNU GPL v3 (see `LICENSE` in the repository root)
 
 ---
 
@@ -42,6 +43,16 @@ Run `scripts\build_exe_7z.bat` on Windows, or:
 python scripts/build_release.py --exe --format 7z --clean-outputs --out dist/step2dxf-v3.3.0-win64.7z
 ```
 All runtime directories (`assets/`, `config/`, `docs/`, `templates/`, `projects/samples/`) are bundled automatically.
+
+### 2.3 About dialog, startup notice and sponsor
+
+- **About** (`Help -> About STEP2DXF...`) is a dedicated dialog showing the app icon and version, project homepage (GitHub), Gitee mirror, license (GNU GPL v3), feedback email, and download channels (GitHub Releases | Baidu Netdisk, code `dnwm`). It also offers:
+  - **Startup notices & updates**: toggles for "Check for updates on startup" and "Show sponsor prompt (at most once a week)", plus a "Check now" button.
+  - **Sponsor**: an Alipay QR code and an "Afdian" (爱发电) sponsor button with the creator page link.
+- **Startup notice**: shown once on first run (combined with update notes if a new version is found in the same window). After checking "Don't show sponsor prompt again" the sponsor block stops popping up automatically (re-enable from the About dialog). Update checks hit GitHub Releases at most once every 24 hours; the same version is not re-notified within 24 hours and can be skipped.
+- **State file**: `%AppData%\step2dxf\startup-notice.json` (or `~/.config/step2dxf/` on non-Windows).
+- **Disable startup prompts**: set environment variable `STEP2DXF_NO_STARTUP_NOTICE=1` to disable the automatic update/sponsor scheduling (manual "Check now" in the About dialog still works).
+- Offline / timeout / rate-limited requests are silently ignored and never block startup; only the GitHub API is queried, with no telemetry.
 
 ---
 
