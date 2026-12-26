@@ -103,6 +103,20 @@ python -m pytest tests/ -q
 | 项目架构（中文） | 系统架构与二次开发说明 | [docs/项目架构文档.md](docs/项目架构文档.md) |
 | 架构与目录规范 | 源码模块与标准目录结构 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 
+## 赞助支持
+
+如果这个工具有用，欢迎赞助支持作者持续维护。**完全自愿，不影响任何功能。**
+
+<p align="center">
+  <img src="./src/gui/assets/alipay_qr.png" width="150" alt="支付宝扫码赞助">
+</p>
+<p align="center"><b>支付宝扫码赞助</b> ｜ <a href="https://ifdian.net/order/create?user_id=3db8e630e6dc11f1b37452540025c377">爱发电赞助</a> ｜ <a href="https://ifdian.net/a/zhangly1403">创作者主页</a></p>
+
+- **问题反馈**：[zhangly1403@qq.com](mailto:zhangly1403@qq.com) ｜ [GitHub Issues](https://github.com/zly258/step2dxf/issues)
+- **启动提示规则**：首次启动显示赞助提示，之后每 7 天最多一次；勾选「不再显示赞助提示」仅关闭赞助提示，更新提示仍会正常显示；可在「关于」窗口中重新开启或手动检查更新；仅请求 GitHub Release API，无遥测。
+
 ## 许可
 
 本项目以 **GNU General Public License v3.0（GPL-3.0-or-later）** 发布，详见 [LICENSE](./LICENSE)。
+
+Copyright (c) 2026 zhangly1403 · [zhangly1403@qq.com](mailto:zhangly1403@qq.com)

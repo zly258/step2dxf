@@ -103,6 +103,20 @@ python -m pytest tests/ -q
 | 项目架构（中文） | System architecture and customization | [docs/项目架构文档.md](docs/项目架构文档.md) |
 | Architecture and layout | Source modules and standard directory layout | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 
+## Sponsorship
+
+If this tool is useful, consider sponsoring the author to support ongoing maintenance. **Completely voluntary, no features are restricted.**
+
+<p align="center">
+  <img src="./src/gui/assets/alipay_qr.png" width="150" alt="Sponsor via Alipay QR code">
+</p>
+<p align="center"><b>Scan with Alipay to sponsor</b> ｜ <a href="https://ifdian.net/order/create?user_id=3db8e630e6dc11f1b37452540025c377">Sponsor via Afdian</a> ｜ <a href="https://ifdian.net/a/zhangly1403">Creator page</a></p>
+
+- **Feedback**: [zhangly1403@qq.com](mailto:zhangly1403@qq.com) ｜ [GitHub Issues](https://github.com/zly258/step2dxf/issues)
+- **Startup notice rules**: the sponsor prompt appears on first run and at most once every 7 days; checking "Don't show sponsor prompt again" only hides the sponsor prompt while update notices still appear; re-enable it or check manually from the About dialog; only the GitHub Release API is queried, no telemetry.
+
 ## License
 
 This project is released under the **GNU General Public License v3.0 (GPL-3.0-or-later)**. See [LICENSE](./LICENSE).
+
+Copyright (c) 2026 zhangly1403 · [zhangly1403@qq.com](mailto:zhangly1403@qq.com)
