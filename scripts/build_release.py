@@ -30,7 +30,7 @@ for _p in (str(SRC_DIR), str(ROOT_DIR)):
 
 
 OBSOLETE_ROOT_DIRS = ("models", "examples", "out", ".cache", "build", "dist")
-EXCLUDE_DIR_NAMES = {"__pycache__", ".git", ".pytest_cache", ".mypy_cache", "dist", "build", ".cache", "logs", ".venv", "venv"}
+EXCLUDE_DIR_NAMES = {"__pycache__", ".git", ".pytest_cache", ".mypy_cache", "dist", "build", ".cache", "logs", ".venv", "venv", ".tmp"}
 
 
 def _detect_preferred_occt_backend() -> str:
