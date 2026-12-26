@@ -1,6 +1,6 @@
 # STEP2DXF User & Configuration Manual
 
-> Version: v3.3.0+  
+> Version: v4.0.11+  
 > Author: zly258 (GitHub: https://github.com/zly258 | Email: zhangly1403@qq.com)  
 > License: GNU GPL v3 (see `LICENSE` in the repository root)
 
@@ -40,7 +40,7 @@ python main.py batch projects/samples --out-dir output/dxf/batch
 ### 2.2 Building Standalone EXE + `.7z` Release
 Run `scripts\build_exe_7z.bat` on Windows, or:
 ```bash
-python scripts/build_release.py --exe --format 7z --clean-outputs --out dist/step2dxf-v3.3.0-win64.7z
+python scripts/build_release.py --exe --format 7z --clean-outputs --out dist/step2dxf_v4.0.11_win64.7z
 ```
 All runtime directories (`assets/`, `config/`, `docs/`, `templates/`, `projects/samples/`) are bundled automatically.
 

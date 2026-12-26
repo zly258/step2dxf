@@ -22,14 +22,14 @@ from gui.startup_notice import (  # noqa: E402
 class TestVersionCompare(unittest.TestCase):
     def test_parse_version(self):
         self.assertEqual(parse_version("v1.2.3")[0], (1, 2, 3))
-        self.assertEqual(parse_version("3.3.0")[0], (3, 3, 0))
+        self.assertEqual(parse_version("4.0.11")[0], (4, 0, 11))
         self.assertIsNone(parse_version("not-a-version"))
 
     def test_is_newer_version(self):
-        self.assertTrue(is_newer_version("v3.4.0", "3.3.0"))
-        self.assertTrue(is_newer_version("4.0.0", "3.3.0"))
-        self.assertFalse(is_newer_version("3.3.0", "3.3.0"))
-        self.assertFalse(is_newer_version("3.2.9", "3.3.0"))
+        self.assertTrue(is_newer_version("v4.1.0", "4.0.11"))
+        self.assertTrue(is_newer_version("5.0.0", "4.0.11"))
+        self.assertFalse(is_newer_version("4.0.11", "4.0.11"))
+        self.assertFalse(is_newer_version("4.0.9", "4.0.11"))
 
     def test_semver_prerelease(self):
         # 正式版比同名预发布版新
@@ -88,7 +88,7 @@ class TestStep2DxfConfig(unittest.TestCase):
         self.assertEqual(cfg.product_slug, "step2dxf")
         self.assertEqual(cfg.repo, "zly258/step2dxf")
         self.assertIn("GPL", cfg.license_name)
-        self.assertTrue(cfg.current_version)
+        self.assertEqual(cfg.current_version, "4.0.11")
         self.assertTrue(cfg.gitee_url.startswith("https://gitee.com/"))
         self.assertIn("@qq.com", cfg.email)
         # 二维码资源存在且被解析
