@@ -8,7 +8,7 @@ version = "3.3.0"
 description = "Industrial 3D STEP (.stp/.step) to 2D GB/T Engineering Drawing DXF System powered by OpenCASCADE (cadquery-ocp / OCP), ezdxf, and PySide6"
 readme = "README.md"
 requires-python = ">=3.10"
-license = {text = "MIT"}
+license = {text = "GPL-3.0-or-later"}
 dependencies = [
     "PySide6>=6.5.0",
     "ezdxf>=1.1.0",

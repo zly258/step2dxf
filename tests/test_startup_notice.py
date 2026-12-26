@@ -87,7 +87,7 @@ class TestStep2DxfConfig(unittest.TestCase):
         self.assertEqual(cfg.app_name, "STEP2DXF")
         self.assertEqual(cfg.product_slug, "step2dxf")
         self.assertEqual(cfg.repo, "zly258/step2dxf")
-        self.assertIn("MIT", cfg.license_name)
+        self.assertIn("GPL", cfg.license_name)
         self.assertTrue(cfg.current_version)
         self.assertTrue(cfg.gitee_url.startswith("https://gitee.com/"))
         self.assertIn("@qq.com", cfg.email)

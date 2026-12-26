@@ -1099,7 +1099,7 @@ def apply_light_color_scheme(app) -> None:
 
 
 def make_step2dxf_notice_config(language: str = "zh") -> NoticeConfig:
-    """构造 step2dxf 的 NoticeConfig（仓库 zly258/step2dxf，MIT 许可，作者 zly258）。"""
+    """构造 step2dxf 的 NoticeConfig（仓库 zly258/step2dxf，GPL-3.0 许可，作者 zly258）。"""
     try:
         from core.version import get_app_version
         version = get_app_version()
@@ -1130,8 +1130,8 @@ def make_step2dxf_notice_config(language: str = "zh") -> NoticeConfig:
         description=description,
         language="en" if not zh else "zh",
         gitee_url="https://gitee.com/zhangly1403/step2dxf",
-        license_name="MIT License",
-        license_url="https://opensource.org/licenses/MIT",
+        license_name="GPL-3.0 License",
+        license_url="https://www.gnu.org/licenses/gpl-3.0.html",
         author="zly258 (zhangly1403)",
         email="zhangly1403@qq.com",
         qr_path=str(qr) if qr.is_file() else "",
