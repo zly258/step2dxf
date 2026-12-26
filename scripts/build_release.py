@@ -163,10 +163,14 @@ def build_pyinstaller_exe(root: Path, backend: str) -> int:
         "--hidden-import=core.associativity_engine",
         "--hidden-import=core.profile_packager",
         "--hidden-import=PySide6.QtSvg",
+        "--hidden-import=gui.startup_notice",
         "--hidden-import=ezdxf",
         "--hidden-import=shapely",
         "--collect-data=ezdxf",
     ]
+    _gui_assets = root / "src" / "gui" / "assets"
+    if _gui_assets.is_dir():
+        cmd.append(f"--add-data={_gui_assets}{os.pathsep}gui/assets")
     dynamic_excludes = list(PYINSTALLER_EXCLUDES) + ["PIL.AvifImagePlugin", "OCC"]
     for mod in dynamic_excludes:
         cmd.append(f"--exclude-module={mod}")

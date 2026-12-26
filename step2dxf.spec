@@ -1,8 +1,14 @@
 # -*- mode: python ; coding: utf-8 -*-
+import os
 from PyInstaller.utils.hooks import collect_data_files
 
 datas = []
 datas += collect_data_files('ezdxf')
+_gui_assets = os.path.join('src', 'gui', 'assets')
+for _name in ('alipay_qr.png', 'check_white.png'):
+    _p = os.path.join(_gui_assets, _name)
+    if os.path.isfile(_p):
+        datas.append((_p, 'gui/assets'))
 
 
 a = Analysis(
@@ -10,7 +16,7 @@ a = Analysis(
     pathex=['src'],
     binaries=[],
     datas=datas,
-    hiddenimports=['gui.export_controller', 'gui.cad_canvas_items', 'gui.convert_worker', 'gui.fluent_theme', 'gui.onboarding_dialog', 'gui.checker_panel', 'gui.manual_dim_controller', 'gui.viewer_3d_tools', 'dxf.drawing_checker', 'dxf.ordinate_and_dedup', 'dxf.assembly_enhancements', 'engine.advanced_section', 'engine.thread_recognizer', 'engine.pmi_reader', 'engine.parallel_hlr', 'core.presets', 'core.associativity_engine', 'core.profile_packager', 'PySide6.QtSvg', 'ezdxf', 'shapely'],
+    hiddenimports=['gui.startup_notice', 'gui.export_controller', 'gui.cad_canvas_items', 'gui.convert_worker', 'gui.fluent_theme', 'gui.onboarding_dialog', 'gui.checker_panel', 'gui.manual_dim_controller', 'gui.viewer_3d_tools', 'dxf.drawing_checker', 'dxf.ordinate_and_dedup', 'dxf.assembly_enhancements', 'engine.advanced_section', 'engine.thread_recognizer', 'engine.pmi_reader', 'engine.parallel_hlr', 'core.presets', 'core.associativity_engine', 'core.profile_packager', 'PySide6.QtSvg', 'ezdxf', 'shapely'],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],

@@ -338,6 +338,29 @@ class Step2DxfPySideWindow(QMainWindow):
         self._save_timer = _try_make_single_shot_timer(self, CONFIG_SAVE_DEBOUNCE_MS, self._on_save_debounce_fired)
         boot_ms = (time.perf_counter() - t_boot0) * 1000.0
         get_app_logger().info("GUI 主窗口初始化完成 (耗时 %.1f ms)", boot_ms)
+        self._init_startup_notice()
+
+    def _init_startup_notice(self) -> None:
+        """初始化启动提示/更新检查控制器（测试或显式关闭时不调度网络检查）。"""
+        self._notice_config = None
+        self._notice_controller = None
+        try:
+            import os as _os
+            import sys as _sys
+            from gui.startup_notice import StartupNoticeController, make_step2dxf_notice_config
+            lang = "en" if str(self.config.ui_language).lower().startswith("en") else "zh"
+            self._notice_config = make_step2dxf_notice_config(lang)
+            self._notice_controller = StartupNoticeController(self._notice_config, self)
+            under_tests = (
+                ("pytest" in _sys.modules)
+                or bool(_os.environ.get("PYTEST_CURRENT_TEST"))
+                or bool(_os.environ.get("STEP2DXF_NO_STARTUP_NOTICE"))
+            )
+            if not under_tests:
+                self._notice_controller.schedule_startup_check(1800, parent=self)
+        except Exception:
+            self._notice_config = None
+            self._notice_controller = None
 
     @property
     def lang(self) -> str:
@@ -5252,6 +5275,22 @@ class Step2DxfPySideWindow(QMainWindow):
 
     @safe_gui_slot('打开关于窗口', 'Show About Dialog')
     def on_show_about_dialog(self) -> None:
+        # 优先使用新的「关于」对话框（版本/链接/下载/启动提示设置/赞助二维码）
+        try:
+            from gui.startup_notice import make_step2dxf_notice_config, show_about_dialog
+            lang = "en" if str(self.lang).lower().startswith("en") else "zh"
+            cfg = make_step2dxf_notice_config(lang)
+            ctrl = getattr(self, "_notice_controller", None)
+            if ctrl is None:
+                from gui.startup_notice import StartupNoticeController
+                ctrl = StartupNoticeController(cfg, self)
+                self._notice_controller = ctrl
+            ctrl.cfg = cfg
+            show_about_dialog(cfg, ctrl, parent=self)
+            return
+        except Exception:
+            pass
+        # 回退：原生信息框（若新关于窗口不可用）
         title = tr("dlg_about_title", self.lang)
         body = tr("dlg_about_body", self.lang)
         box = QMessageBox(self)
@@ -5434,6 +5473,11 @@ def launch_pyside_workbench(
     app = QApplication.instance() or QApplication(sys.argv)
     from core.i18n import detect_system_language
     from gui.fluent_theme import apply_fluent_light_theme
+    try:
+        from gui.startup_notice import apply_light_color_scheme
+        apply_light_color_scheme(app)
+    except Exception:
+        pass
     apply_fluent_light_theme(app, lang=detect_system_language())
     if hasattr(app, "setWindowIcon"):
         app.setWindowIcon(get_app_icon())
