@@ -46,26 +46,18 @@ These thumbnails are existing input models in the [STEP sample library](./projec
 ## Architecture
 
 ```mermaid
-flowchart LR
-    subgraph Entry["Entry"]
-        CLI["CLI<br/>convert / batch / inspect"]
-        GUI["PySide6 workbench<br/>+ OCP 3D viewport"]
-    end
-    subgraph Engine["engine: parsing and HLR projection"]
-        SR["step_reader<br/>STEP AP203/AP214 parse"]
-        HLR["hlr_projector + occ_bridge<br/>OCP HLRBRep exact HLR"]
-        FE["feature_extractor<br/>holes / arcs / features"]
-    end
-    subgraph Drawing["dxf: layout, dimensioning and export"]
-        LAY["view_layout + auto_dimension"]
-        TB["title_bom_block"]
-        WR["layer_dxf_writer (ezdxf)"]
-        OUT["DXF / merged DXF / PDF / PNG"]
-    end
-    CLI --> SR
-    GUI --> SR
-    GUI --> HLR
-    SR --> HLR --> FE --> LAY --> TB --> WR --> OUT
+flowchart TB
+    Input["STEP model"]
+    Entry["Desktop UI / CLI"]
+    HLR["OCP exact hidden-line removal"]
+    Feature["Feature extraction"]
+    Draw["View layout, dimensions and BOM"]
+    Output["DXF / PDF / PNG"]
+    Entry --> Input
+    Input --> HLR
+    HLR --> Feature
+    Feature --> Draw
+    Draw --> Output
 ```
 
 ## Installation

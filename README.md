@@ -46,26 +46,18 @@
 ## 架构
 
 ```mermaid
-flowchart LR
-    subgraph Entry["入口"]
-        CLI["命令行<br/>convert / batch / inspect"]
-        GUI["PySide6 桌面工作台<br/>+ OCP 三维视口"]
-    end
-    subgraph Engine["engine：几何解析与消隐投影"]
-        SR["step_reader<br/>STEP AP203/AP214 解析"]
-        HLR["hlr_projector + occ_bridge<br/>OCP HLRBRep 精确消隐"]
-        FE["feature_extractor<br/>孔系 / 圆弧 / 特征识别"]
-    end
-    subgraph Drawing["dxf：排布、标注与导出"]
-        LAY["view_layout + auto_dimension"]
-        TB["title_bom_block"]
-        WR["layer_dxf_writer (ezdxf)"]
-        OUT["DXF / 合并 DXF / PDF / PNG"]
-    end
-    CLI --> SR
-    GUI --> SR
-    GUI --> HLR
-    SR --> HLR --> FE --> LAY --> TB --> WR --> OUT
+flowchart TB
+    Input["STEP 模型"]
+    Entry["桌面 UI / 命令行"]
+    HLR["OCP 精确消隐"]
+    Feature["特征提取"]
+    Draw["视图布局、标注与 BOM"]
+    Output["DXF / PDF / PNG"]
+    Entry --> Input
+    Input --> HLR
+    HLR --> Feature
+    Feature --> Draw
+    Draw --> Output
 ```
 
 ## 安装
