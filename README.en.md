@@ -8,7 +8,7 @@
 
 <p align="center"><a href="./LICENSE"><img alt="License: GPL v3" src="https://img.shields.io/badge/License-GPLv3-22C55E?style=flat-square"></a> <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square"> <img alt="Platform: Windows | Linux" src="https://img.shields.io/badge/Platform-Windows%20%7C%20Linux-4B5563?style=flat-square"> <img alt="OpenCASCADE: cadquery-ocp 8.x" src="https://img.shields.io/badge/OpenCASCADE-cadquery--ocp%208.x-3776AB?style=flat-square"> <img alt="PySide6 6.x" src="https://img.shields.io/badge/PySide6-6.x-3776AB?style=flat-square"> <img alt="ezdxf 1.x" src="https://img.shields.io/badge/ezdxf-1.x-3776AB?style=flat-square"> <img alt="Version 4.0.11" src="https://img.shields.io/badge/Version-4.0.11-F59E0B?style=flat-square"></p>
 
-<p align="center"><img src="./docs/images/social-preview.png" width="100%" alt="STEP2DXF actual generated part and assembly drawings"></p>
+<p align="center"><img src="./docs/images/social-preview-en.png" width="100%" alt="STEP2DXF actual generated part and assembly drawings"></p>
 
 <p align="center"><b><a href="https://github.com/zly258/step2dxf/releases/latest">Download Windows build</a> · <a href="./docs/showcase/">Try real drawing samples</a> · <a href="./docs/USER_GUIDE.md">User guide</a></b></p>
 
