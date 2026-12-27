@@ -1,6 +1,6 @@
 <h1 align="center">STEP2DXF</h1>
 
-<p align="center">A 3D STEP to 2D engineering drawing tool for mechanical and non-standard automation design: OCP exact hidden-line removal, GB/T·ISO·ASME·DIN dimensioning, assembly BOM, and AutoCAD-compatible DXF/PDF export.</p>
+<p align="center"><b>Turn STEP models into editable 2D engineering drawings with exact hidden-line removal, multiple views, automatic dimensioning and assembly BOM; export DXF, vector PDF and PNG.</b></p>
 
 <p align="center">
   <a href="./README.md">简体中文</a> | <a href="./README.en.md">English</a>

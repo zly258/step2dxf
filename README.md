@@ -1,6 +1,6 @@
 <h1 align="center">STEP2DXF</h1>
 
-<p align="center">面向机械设计与非标自动化设计的 3D STEP 转 2D 工程图工具：OCP 精确消隐、GB/T·ISO·ASME·DIN 标注、装配 BOM 与 AutoCAD 兼容 DXF/PDF 导出。</p>
+<p align="center"><b>从 STEP 自动生成可编辑二维工程图：精确消隐、多视图、尺寸标注及装配 BOM，导出 DXF 和矢量 PDF/PNG，减少手工投影与出图。</b></p>
 
 <p align="center">
   <a href="./README.md">简体中文</a> | <a href="./README.en.md">English</a>
