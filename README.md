@@ -8,7 +8,7 @@
 
 <p align="center"><a href="./LICENSE"><img alt="License: GPL v3" src="https://img.shields.io/badge/License-GPLv3-22C55E?style=flat-square"></a> <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square"> <img alt="Platform: Windows | Linux" src="https://img.shields.io/badge/Platform-Windows%20%7C%20Linux-4B5563?style=flat-square"> <img alt="OpenCASCADE: cadquery-ocp 8.x" src="https://img.shields.io/badge/OpenCASCADE-cadquery--ocp%208.x-3776AB?style=flat-square"> <img alt="PySide6 6.x" src="https://img.shields.io/badge/PySide6-6.x-3776AB?style=flat-square"> <img alt="ezdxf 1.x" src="https://img.shields.io/badge/ezdxf-1.x-3776AB?style=flat-square"> <img alt="Version 4.0.11" src="https://img.shields.io/badge/Version-4.0.11-F59E0B?style=flat-square"></p>
 
-<p align="center"><img src="./docs/images/social-preview-zh.png" width="100%" alt="STEP2DXF 实际生成的零件图及装配图"></p>
+<p align="center"><a href="./docs/images/social-preview-zh.png"><img src="./docs/images/social-preview-zh.png" width="820" alt="STEP2DXF 实际生成的零件图及装配图"></a></p>
 
 <p align="center"><b><a href="https://github.com/zly258/step2dxf/releases/latest">下载 Windows 版</a> · <a href="./docs/showcase/">下载实测工程图案例</a> · <a href="./docs/使用手册.md">使用手册</a></b></p>
 
@@ -18,8 +18,8 @@
 
 | 37 孔换热器管板（零件图） | 四柱精密冲压模架（装配图） |
 |---|---|
-| <img src="./projects/samples/thumbs/40_37孔高压换热器管板_D240.png" width="230" alt="换热器管板 STEP 模型"> | <img src="./projects/samples/thumbs/56_四柱精密冲压模架总成_7件.png" width="230" alt="四柱模架 STEP 总成"> |
-| [![管板实际工程图](./docs/showcase/tube-sheet-drawing.jpg)](./docs/showcase/tube-sheet-drawing.jpg) | [![模架实际工程图](./docs/showcase/die-set-drawing.jpg)](./docs/showcase/die-set-drawing.jpg) |
+| [<img src="./projects/samples/thumbs/40_37孔高压换热器管板_D240.png" width="240" alt="换热器管板 STEP 模型">](./projects/samples/thumbs/40_37孔高压换热器管板_D240.png) | [<img src="./projects/samples/thumbs/56_四柱精密冲压模架总成_7件.png" width="240" alt="四柱模架 STEP 总成">](./projects/samples/thumbs/56_四柱精密冲压模架总成_7件.png) |
+| [<img src="./docs/showcase/tube-sheet-drawing.jpg" width="360" alt="管板实际工程图">](./docs/showcase/tube-sheet-drawing.jpg) | [<img src="./docs/showcase/die-set-drawing.jpg" width="360" alt="模架实际工程图">](./docs/showcase/die-set-drawing.jpg) |
 | 1 个实体、11 个原生尺寸实体 | 7 个实体、19 个原生尺寸实体、BOM |
 
 两张图均由未修改的 v4.0.11 CLI 真实生成，并用 ezdxf 独立回读，审计无错误。[下载实际 DXF 与验证 JSON](./docs/showcase/drawing-samples.zip) · [复现步骤与测试边界](./docs/showcase/README.md)。
@@ -28,7 +28,7 @@
 
 | 多级离心泵组 | 列管式换热器 | 二级直齿减速箱 |
 |---|---|---|
-| <img src="./projects/samples/thumbs/49_多级离心泵组总成_6件.png" width="250" alt="多级离心泵组"> | <img src="./projects/samples/thumbs/50_列管式换热器总成_8件.png" width="250" alt="列管式换热器"> | <img src="./projects/samples/thumbs/51_二级直齿减速箱总成_7件.png" width="250" alt="减速箱"> |
+| [<img src="./projects/samples/thumbs/49_多级离心泵组总成_6件.png" width="240" alt="多级离心泵组">](./projects/samples/thumbs/49_多级离心泵组总成_6件.png) | [<img src="./projects/samples/thumbs/50_列管式换热器总成_8件.png" width="240" alt="列管式换热器">](./projects/samples/thumbs/50_列管式换热器总成_8件.png) | [<img src="./projects/samples/thumbs/51_二级直齿减速箱总成_7件.png" width="240" alt="减速箱">](./projects/samples/thumbs/51_二级直齿减速箱总成_7件.png) |
 
 以上模型来自已有 [STEP 示例库](./projects/samples)，并非此次新增的出图验证结果。自动生成的图纸应复核标注完整性、材质、尺寸、公差和布局后，再用于制造。
 
