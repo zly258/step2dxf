@@ -8,9 +8,29 @@
 
 <p align="center"><a href="./LICENSE"><img alt="License: GPL v3" src="https://img.shields.io/badge/License-GPLv3-22C55E?style=flat-square"></a> <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square"> <img alt="Platform: Windows | Linux" src="https://img.shields.io/badge/Platform-Windows%20%7C%20Linux-4B5563?style=flat-square"> <img alt="OpenCASCADE: cadquery-ocp 8.x" src="https://img.shields.io/badge/OpenCASCADE-cadquery--ocp%208.x-3776AB?style=flat-square"> <img alt="PySide6 6.x" src="https://img.shields.io/badge/PySide6-6.x-3776AB?style=flat-square"> <img alt="ezdxf 1.x" src="https://img.shields.io/badge/ezdxf-1.x-3776AB?style=flat-square"> <img alt="Version 4.0.11" src="https://img.shields.io/badge/Version-4.0.11-F59E0B?style=flat-square"></p>
 
-## Overview
+<p align="center"><img src="./docs/images/social-preview.png" width="100%" alt="STEP2DXF actual generated part and assembly drawings"></p>
 
-STEP2DXF turns 3D STEP (ISO-10303-21 AP203/AP214) parts and assemblies into 2D engineering drawings: it performs exact hidden-line removal (HLR), multi-view and isometric projection, section A-A and detail B views, hole-feature recognition, and lays out views and dimensions to the GB/T, ISO, ASME, and DIN standards before exporting AutoCAD-compatible R2010 DXF plus vector PDF/PNG. It ships both a native PySide6 desktop workbench and a headless CLI; the geometry kernel is cadquery-ocp (OpenCASCADE OCCT 8.x) with a pure-Python B-Rep fallback engine when it is unavailable.
+<p align="center"><b><a href="https://github.com/zly258/step2dxf/releases/latest">Download Windows build</a> · <a href="./docs/showcase/">Try real drawing samples</a> · <a href="./docs/USER_GUIDE.md">User guide</a></b></p>
+
+**STEP2DXF** turns STEP parts and assemblies into editable engineering drawings using OpenCASCADE hidden-line removal, orthographic and isometric views, automatic dimensions, and assembly bills of materials. Use the desktop workbench or batch-convert models through the CLI.
+
+## Real output: from model to drawing
+
+| 37-hole tube sheet (part) | Four-column precision die set (assembly) |
+|---|---|
+| <img src="./projects/samples/thumbs/40_37孔高压换热器管板_D240.png" width="230" alt="Tube sheet STEP model"> | <img src="./projects/samples/thumbs/56_四柱精密冲压模架总成_7件.png" width="230" alt="Die set STEP assembly"> |
+| [![Generated tube sheet drawing](./docs/showcase/tube-sheet-drawing.jpg)](./docs/showcase/tube-sheet-drawing.jpg) | [![Generated die set drawing](./docs/showcase/die-set-drawing.jpg)](./docs/showcase/die-set-drawing.jpg) |
+| 1 solid, 11 native dimension entities | 7 solids, 19 native dimension entities, BOM |
+
+Both drawings were produced by the unmodified v4.0.11 CLI and independently read back with ezdxf (zero audit errors). [Download actual DXF files and validation JSON](./docs/showcase/drawing-samples.zip) · [Reproduce the examples](./docs/showcase/README.md).
+
+## Explore more engineering samples
+
+| Multistage pump assembly | Shell-and-tube heat exchanger | Two-stage gearbox |
+|---|---|---|
+| <img src="./projects/samples/thumbs/49_多级离心泵组总成_6件.png" width="250" alt="Multistage pump"> | <img src="./projects/samples/thumbs/50_列管式换热器总成_8件.png" width="250" alt="Heat exchanger"> | <img src="./projects/samples/thumbs/51_二级直齿减速箱总成_7件.png" width="250" alt="Gearbox"> |
+
+These thumbnails are existing input models in the [STEP sample library](./projects/samples), not additional verified drawing outputs. Review automatic dimensions, material data, tolerances and layout before using any output as a manufacturing drawing.
 
 ## Highlights
 
