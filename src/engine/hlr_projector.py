@@ -97,7 +97,7 @@ def _compute_step_file_signature(
     det_r = float(getattr(config, "detail_b_radius_mm", 0.0) or 0.0)
     det_s = float(getattr(config, "detail_b_scale", 2.0) or 2.0)
     h.update(
-        f"::hlr_v22::{hlr_m}::{int(bool(skip_hidden_lines))}::{config.angular_deflection_rad:.4f}::{config.chordal_deflection_mm:.4f}::{config.min_edge_length_mm:.4f}"
+        f"::hlr_v23::{hlr_m}::{int(bool(skip_hidden_lines))}::{config.angular_deflection_rad:.4f}::{config.chordal_deflection_mm:.4f}::{config.min_edge_length_mm:.4f}"
         f"::{config.hatch_pattern}::{config.hatch_angle_deg:.1f}::{config.hatch_pitch_mm:.2f}"
         f"::{iso_d}::{sec_r:.3f}::{sec_dir}::{sec_mode}::{det_cx:.3f}::{det_cy:.3f}::{det_r:.1f}::{det_s:.2f}".encode("utf-8")
     )
@@ -360,6 +360,24 @@ def _geometry_config_for_extent(config: DrawingConfig, diagonal: float) -> Drawi
     result.chordal_deflection_mm = min(config.chordal_deflection_mm, max(1e-7, diagonal * 0.0003))
     result.visible_overkill_buffer_mm = min(config.visible_overkill_buffer_mm, max(1e-7, diagonal * 0.0008))
     result.centerline_overshoot_mm = min(config.centerline_overshoot_mm, max(1e-7, diagonal * 0.025))
+    return result
+
+
+def _geometry_config_for_slender_poly_ortho(
+    config: DrawingConfig, spans: Tuple[float, float, float],
+) -> DrawingConfig:
+    """Preserve fine *actual* silhouette edges on slender freeform parts.
+
+    Their tiny transverse helical/curved facets are real visible geometry,
+    not numerical noise scaled by the longest dimension. Keep the existing
+    mesh and a bounded transverse-relative segment floor; callers use this
+    only for exact-mode orthographic freeform Poly HLR, not general ISO.
+    """
+    positive = [x for x in spans if math.isfinite(x) and x > 1e-7]
+    if len(positive) != 3 or max(positive)/min(positive) < 20.0:
+        return config
+    result = copy(config)
+    result.min_edge_length_mm = min(config.min_edge_length_mm, max(1e-5, min(positive)*0.0006))
     return result
 
 
@@ -734,6 +752,10 @@ def project_three_views(
             or (_heavy_bspline_shape and not (not is_iso and _source_diag < 30.0 and _occ_face_count <= 120))
             or (is_iso and (_occ_face_count > 120 or _occ_bsp_edge_count >= 20))
         )
+        view_geometry_config = geometry_config
+        if use_poly_for_this_view and _heavy_bspline_shape and not use_fast_hlr and not is_iso:
+            view_geometry_config = _geometry_config_for_slender_poly_ortho(
+                geometry_config, (_bx1-_bx0, _by1-_by0, _bz1-_bz0))
         with occ_locked():
             eff_normal = normal
             eff_vx = vx
@@ -764,7 +786,7 @@ def project_three_views(
                         hlr_shapes.Rg1LineVCompound(),
                         hlr_shapes.RgNLineVCompound(),
                     ):
-                        lns, crs, acs = _extract_compound_edges_pyocc(comp, geometry_config, discretize_circles=is_iso)
+                        lns, crs, acs = _extract_compound_edges_pyocc(comp, view_geometry_config, discretize_circles=is_iso)
                         vis_lines.extend(lns)
                         raw_circles.extend(crs)
                         raw_arcs.extend(acs)
@@ -785,11 +807,11 @@ def project_three_views(
                     poly_shapes = HLRBRep_PolyHLRToShape()
                     poly_shapes.Update(poly_hlr)
                     for comp in (poly_shapes.VCompound(), poly_shapes.OutLineVCompound(), poly_shapes.Rg1LineVCompound()):
-                        lns, crs, acs = _extract_compound_edges_pyocc(comp, geometry_config, discretize_circles=True)
+                        lns, crs, acs = _extract_compound_edges_pyocc(comp, view_geometry_config, discretize_circles=True)
                         vis_lines.extend(lns)
                     if not is_iso and not skip_hidden_lines:
                         for comp in (poly_shapes.HCompound(), poly_shapes.OutLineHCompound()):
-                            lns, crs, _acs = _extract_compound_edges_pyocc(comp, geometry_config, discretize_circles=True)
+                            lns, crs, _acs = _extract_compound_edges_pyocc(comp, view_geometry_config, discretize_circles=True)
                             hid_lines.extend(lns)
                     # Preserve analytical Circle2D features for dimensioning when PolyHLR runs on orthographic views
                     if not is_iso and not raw_circles and features_3d is not None and vis_lines:
@@ -814,7 +836,7 @@ def project_three_views(
                                     # a complex assembly, so never insert it from the
                                     # 3D feature list alone. The radius-relative cap
                                     # prevents a neighbouring line from "proving" it.
-                                    tol_v = min(rr * 0.025, max(geometry_config.chordal_deflection_mm * 2.0, min(0.01, geometry_config.min_edge_length_mm)))
+                                    tol_v = min(rr * 0.025, max(view_geometry_config.chordal_deflection_mm * 2.0, min(0.01, view_geometry_config.min_edge_length_mm)))
                                     sample = [Point(_px + rr * math.cos(i * math.pi / 24.0),
                                                     _py + rr * math.sin(i * math.pi / 24.0)) for i in range(48)]
                                     if all(pt.distance(vis_lines[int(visible_index.nearest(pt))]) <= tol_v for pt in sample):
@@ -839,7 +861,7 @@ def project_three_views(
                         hlr_shapes.Rg1LineVCompound(), hlr_shapes.RgNLineVCompound(),
                     ):
                         lns, crs, acs = _extract_compound_edges_pyocc(
-                            comp, geometry_config, discretize_circles=is_iso)
+                            comp, view_geometry_config, discretize_circles=is_iso)
                         recovered_lines.extend(lns)
                         recovered_circles.extend(crs)
                         recovered_arcs.extend(acs)
@@ -854,7 +876,7 @@ def project_three_views(
 
             if not poly_used and not is_iso and not skip_hidden_lines and hlr_shapes is not None:
                 for comp in (hlr_shapes.HCompound(), hlr_shapes.OutLineHCompound()):
-                    lns, crs, _acs = _extract_compound_edges_pyocc(comp, geometry_config, discretize_circles=True)
+                    lns, crs, _acs = _extract_compound_edges_pyocc(comp, view_geometry_config, discretize_circles=True)
                     hid_lines.extend(lns)
                     for hc in crs:
                         pts = [
@@ -864,7 +886,7 @@ def project_three_views(
                         hid_lines.append(LineString(pts))
 
         vis_circles, vis_arcs = ([], []) if is_iso else _merge_coaxial_arcs_into_circles(raw_circles, raw_arcs)
-        vis_segs, hid_segs = clean_and_overkill_2d_lines(vis_lines, hid_lines, geometry_config)
+        vis_segs, hid_segs = clean_and_overkill_2d_lines(vis_lines, hid_lines, view_geometry_config)
 
         xs: List[float] = []
         ys: List[float] = []
@@ -906,14 +928,14 @@ def project_three_views(
                             exact_v, exact_h, exact_c, exact_a = [],[],[],[]
                             for comp in (exact_shapes.VCompound(),exact_shapes.OutLineVCompound(),
                                          exact_shapes.Rg1LineVCompound(),exact_shapes.RgNLineVCompound()):
-                                el,ec,ea=_extract_compound_edges_pyocc(comp,geometry_config)
+                                el,ec,ea=_extract_compound_edges_pyocc(comp,view_geometry_config)
                                 exact_v.extend(el);exact_c.extend(ec);exact_a.extend(ea)
                             if not skip_hidden_lines:
                                 for comp in (exact_shapes.HCompound(),exact_shapes.OutLineHCompound()):
-                                    el,_,_=_extract_compound_edges_pyocc(comp,geometry_config,discretize_circles=True)
+                                    el,_,_=_extract_compound_edges_pyocc(comp,view_geometry_config,discretize_circles=True)
                                     exact_h.extend(el)
                         ec,ea=_merge_coaxial_arcs_into_circles(exact_c,exact_a)
-                        ev,eh=clean_and_overkill_2d_lines(exact_v,exact_h,geometry_config)
+                        ev,eh=clean_and_overkill_2d_lines(exact_v,exact_h,view_geometry_config)
                         ex=[q for seg in ev for q in (seg.x1,seg.x2)]
                         ey=[q for seg in ev for q in (seg.y1,seg.y2)]
                         for circle in ec:
@@ -945,7 +967,7 @@ def project_three_views(
         center_segs: List[Segment2D] = []
         if not is_iso:
             for c in vis_circles:
-                ext = c.radius + min(geometry_config.centerline_overshoot_mm, max(c.radius * 0.5, _source_diag * 0.005))
+                ext = c.radius + min(view_geometry_config.centerline_overshoot_mm, max(c.radius * 0.5, _source_diag * 0.005))
                 center_segs.append(Segment2D(c.cx - ext, c.cy, c.cx + ext, c.cy, layer="CENTER"))
                 center_segs.append(Segment2D(c.cx, c.cy - ext, c.cx, c.cy + ext, layer="CENTER"))
 
@@ -966,7 +988,7 @@ def project_three_views(
                         ln_2d = math.hypot(ub - ua, vb - va)
                         if ln_2d >= 1.0:
                             ux_2d, uy_2d = (ub - ua) / ln_2d, (vb - va) / ln_2d
-                            ov = geometry_config.centerline_overshoot_mm
+                            ov = view_geometry_config.centerline_overshoot_mm
                             vw_box = max_x - min_x
                             vh_box = max_y - min_y
                             cx_mid = 0.5 * (ua + ub)

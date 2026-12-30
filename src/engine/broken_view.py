@@ -435,6 +435,7 @@ def apply_broken_view_if_needed(
     raw_views: Dict[ViewName, ProjectedView2D],
     config: DrawingConfig,
     is_assembly: bool = False,
+    source_size_xyz: Optional[Tuple[float, float, float]] = None,
 ) -> Dict[ViewName, ProjectedView2D]:
     """
     If `config.enable_broken_view` is enabled and the single-part FRONT view has an
@@ -459,11 +460,26 @@ def apply_broken_view_if_needed(
     target_names: List[ViewName] = []
     span_min, span_max, cross_size = 0.0, 0.0, 0.0
 
-    if fw / fh >= min_aspect and fw >= 400.0:
+    # A plate viewed edge-on looks slender in FRONT but its third
+    # dimension may be even longer. Require independent 3D slenderness
+    # rather than shortening a wide sheet and changing native endpoints.
+    if source_size_xyz is not None:
+        sx, sy, sz = map(float, source_size_xyz)
+    else:
+        top = raw_views.get("TOP") or raw_views.get("BOTTOM")
+        side = raw_views.get("LEFT") or raw_views.get("RIGHT")
+        sy = top.height if top is not None else (side.width if side is not None else 0.0)
+        sx, sz = fw, fh
+    if min(sx, sy, sz) <= 1e-3:
+        return raw_views
+    x_slender = sx / max(sy, sz) >= min_aspect
+    z_slender = sz / max(sx, sy) >= min_aspect
+
+    if fw / fh >= min_aspect and fw >= 400.0 and x_slender:
         axis = "X"
         target_names = [vn for vn in ("FRONT", "TOP") if vn in raw_views]
         span_min, span_max, cross_size = fx0, fx1, fh
-    elif fh / fw >= min_aspect and fh >= 400.0:
+    elif fh / fw >= min_aspect and fh >= 400.0 and z_slender:
         axis = "Y"
         target_names = [vn for vn in ("FRONT", "LEFT", "RIGHT") if vn in raw_views]
         span_min, span_max, cross_size = fy0, fy1, fw

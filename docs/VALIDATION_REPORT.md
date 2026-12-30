@@ -1,8 +1,85 @@
 # 真实公开 STEP 工程出图验证报告
 
-本报告覆盖两个不同的真实公制 STEP 数据集，累计 **60 个 SHA256 不重复源模型**。新增跨行业数据集为本次最终候选实测；较早 37 个模型的结果单独保留，未假称已全部用本次候选重新测试。原始 STEP 和 DXF 不随仓库分发；[来源、许可证、贡献者与哈希](validation_sources.json)及[实际独立读回数据](validation_results.json)可复核。
+源清单累计 **73 个 SHA256 不重复、原始 STEP 声明公制 mm 的公开源模型**。本次13个新案例均实际重测，另复验旧方圆过渡、丝杠等控制件以及泵的4个源实体详图；较早23与37例保留其原始实测，不假称全部复跑。原文件与 DXF 不随报告分发。[源、许可证、贡献者与哈希](validation_sources.json) · [实际独立读回数据](validation_results.json)。
 
-## 跨行业实测：23 个新模型
+## 精确几何与选定零件详图实测
+
+新增源来自公开 FreeCAD Library 和 NIST VDS/STI 工程 CAD 档案，覆盖建筑钢板、暖通、连接件、电气安装、家用设备、装配与工业机械零件。NIST 档案为参考设计数据，不能宣称真实在役设备；其第三方原始设计权利未单独确认，仅公开统计及链接，不发布这些源图。源声明 mm，未从英制自行转换，档案设计的名义单位不另行猜测。
+
+| 同源实测诊断（13 个新源） | 原版 | 最终候选 |
+|---|---:|---:|
+| 180 秒内真实生成 DXF | 13/13 | 13/13 |
+| 结构审计错误 | 0 | 0 |
+| 三正交跨度通过 | 12/13 | 13/13 |
+| 实际原生线性尺寸端点与舍入一致 | 147/149 | 148/148 |
+| 文字重叠、压轮廓、越框、表框冲突 | 0 | 0 |
+| 综合诊断（含源 BRep 有效及件号覆盖） | 11/13 | **12/13** |
+
+新组最大实际跨度差 **0.009815 mm**。NIST VDS 压缩机源 BRep 本身无效（255面），其投影、结构和23原生尺寸读回通过，但仅参考、不算综合通过。结构/几何跨度/文字诊断不等于制造授权、GD&T或完整细部尺寸覆盖。
+
+### 三类具体修复
+
+1. **修剪 B 样条真实边界，而非松包围盒：** 旧方圆过渡所报 7.073 mm 的 X 差异不是确认的丢轮廓。OCCT AddOptimal 给 X=-6.896625…300.177369 mm，独立原始 BRep 外部支撑平面距离极值为 -0.000000268…300.000632 mm，另用0.005 mm网格的189,474节点确认相同X极值。实际原版和候选DXF X 都约300 mm，独立三视图最大差约0.007392 mm；原版 JSON 按松包围盒误记307.074，候选300.001。仅在有效、≤80面且含自由曲面的本体查询六个外部支撑平面，检查见证点和距离，全组成立才收紧；失败保持保守包围盒。4个实体、46面及原始DXF维持全部17个线性尺寸，未补画轮廓。
+2. **细长螺旋真实短边不再误删：** 720面丝杠原0.1 mm线段筛选抹除真实可见极值。保持原网格，精确模式、自由曲面 Poly 正交视图在长短比≥20时按短边适配线段阈值。实际最大正交跨度差 0.152531→0.000231 mm，独立源支撑跨度 8.1097277×8.1097308×251.25 mm。原版4个原生线性尺寸，候选3个（8.1、251.2、8.1）；细部覆盖少1项、未认证螺纹规格。真实CLI 112.3→120.6秒（并发负荷不同，不作提速承诺），保留更多源几何线段。
+3. **宽板不再误当细长件自动折断：** 840×2000×25 mm屋面钢板在旧版错误缩短840 mm横向宽度至662 mm，两原生尺寸端点与标称值差178 mm。候选按源三维真实长细比判定折断，完整三正交跨度误差约1e-12 mm，8/8原生线性尺寸端点/舍入一致，ISO也恢复完整展示。既有真正细长梁柱折断功能与显示真长度仍通过回归；JSON现在明确记录故意折断的视图，不能把缩短的原生端点当源空间量测。
+
+### 从大装配直接生成指定原始件号详图
+
+新增 CLI 单件选择，避免为了看漏标件号而出全355张图。先 `inspect` 或读取总览JSON的 `bom_annotation_coverage.unannotated_item_ids`，再运行：
+
+```bash
+python main.py convert pump.step --part-seq 38 -o pump_38.dxf --preview pump_38.png --json
+```
+
+只加载指定原始 BOM 序号的源实体；不接受自定义 BOM、目录批量或不存在的序号来猜测几何。以原始355实体泵（总览仅22个件号）的4个原未标实体实测：
+
+| 原始序号 | 源实体/面 | 源实际空间跨度 (mm，XYZ) | 原生线性 | 综合诊断 |
+|---|---:|---|---:|---|
+| 38 | 1/21 | 55×49.870799×55 | 11/11 | 通过 |
+| 39 | 1/5 | 48×18.232980×48 | 6/6 | 通过 |
+| 55 | 1/199 | 35×35×3 | 3/3 | 通过 |
+| 73 | 1/12 | 22×22×6 | 3/3 | 通过 |
+
+4张详图均独立读回1个有效源实体，23/23原生线性尺寸一致，文字布局通过。第55件旧总览BOM快包围盒显示37.9×37.9×6.7，真实源详图35×35×3；**详图尺寸/标题已改用当前源紧包围盒，原总BOM快速索引尺寸并未全部修正**。333件原未标序号只示范4张独立详图，不宣称总装全部覆盖或已自动生成所有子装配。图纸模板材料、重量、技术要求及粗糙度仍是可编辑默认值，非来源认证。
+
+### 真实效果图
+
+下图为真实原始 BRep 渲染或实际 CLI 前后图纸，对应原生 DXF 已独立读回，并非绘制虚构工程图。源许可和作者记录在[来源清单](validation_sources.json)。
+
+| 证据 | 真实结果 |
+|---|---|
+| 方圆过渡实际模型和出图 | [![方圆过渡实际模型和出图](images/public-validation/quality_square_round_duct.jpg)](images/public-validation/quality_square_round_duct.jpg) |
+| 丝杠实际前后出图 | [![丝杠实际前后出图](images/public-validation/quality_threaded_lead_screw_comparison.jpg)](images/public-validation/quality_threaded_lead_screw_comparison.jpg) |
+| 屋面钢板折断修复 | [![屋面钢板折断修复](images/public-validation/quality_roof_steel_sheets_comparison.jpg)](images/public-validation/quality_roof_steel_sheets_comparison.jpg) |
+| 真实多体风管 | [![真实多体风管](images/public-validation/quality_extended_duct_bend.jpg)](images/public-validation/quality_extended_duct_bend.jpg) |
+| 真实立柱连接件 | [![真实立柱连接件](images/public-validation/quality_ppa_column_connector.jpg)](images/public-validation/quality_ppa_column_connector.jpg) |
+| 泵原始件号的四张详图 | [![泵原始件号的四张详图](images/public-validation/quality_pump_selected_details.jpg)](images/public-validation/quality_pump_selected_details.jpg) |
+
+### 新增逐模型结果
+
+CLI秒为实际同机但有限并发观测，不比较绝对速度。阈值沿用 max(0.0002, min(0.05, 源跨度×0.001)) mm，非制造公差。
+
+| 模型/来源 | 实体/面 | 原生线性尺寸 | 最大跨度差(mm) | 综合诊断 | CLI秒 |
+|---|---:|---:|---:|---|---:|
+| [加长矩形风管弯头](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/HVAC/Ducts/Rectangular/Conections/Extended_retangular_bend.step) | 4/76 | 10/10 | 4.45262e-05 | 通过 | 8.4 |
+| [折叠桌装配](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Industrial%20Design/Tables/Wooden%20Folding%20Table.step) | 14/116 | 15/15 | 3.40797e-05 | 通过 | 8.5 |
+| [EN60715 DIN导轨](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Mountings/DIN%20rail%20EN60715/din_rail.step) | 1/30 | 6/6 | 0 | 通过 | 9.2 |
+| [洗衣设备](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Industrial%20Design/Appliances/LaundryMachine_600mm.step) | 1/31 | 18/18 | 0 | 通过 | 9.5 |
+| [立柱连接件](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Industrial%20Design/Connectors/Ironsmith%20Parts/PPA100.step) | 1/32 | 10/10 | 2.84217e-14 | 通过 | 9.5 |
+| [屋面压型钢板](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Architectural%20Parts/Roof/steel-sheets-2000mm.step) | 1/62 | 8/8 | 9.98313e-13 | 通过 | 11.3 |
+| [STI阀门参考模型](https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/STEP/STI/valve/valve.stp) | 1/44 | 4/4 | 3.55271e-15 | 通过 | 11.8 |
+| [VDS腔体](https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/VDS/chamber/chamber.stp) | 1/50 | 18/18 | 0.00981477 | 通过 | 19.3 |
+| [VDS机柜参考件](https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/VDS/compcab/compcab.stp) | 1/170 | 11/11 | 3.41061e-13 | 通过 | 14.8 |
+| [VDS压缩机参考件](https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/VDS/compressor/compressor.stp) | 1/255 | 23/23 | 0.000207293 | 源BRep无效 | 24.9 |
+| [VDS叶轮](https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/VDS/impeller/impeller.stp) | 1/89 | 7/7 | 3.43273e-05 | 通过 | 10.5 |
+| [VDS叶轮壳体](https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/VDS/impeller_housing/impeller_housing.stp) | 1/8 | 6/6 | 4.56801e-05 | 通过 | 6.8 |
+| [VDS电机法兰](https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/VDS/motor_flange/motor_flange.stp) | 1/17 | 12/12 | 4.71498e-05 | 通过 | 7.4 |
+
+### 回归
+
+最终代码全仓197项：**195通过、2失败**（166.68秒）。两项为历史既有发行包装脚本验证：EXE使用手册staging、`clean_temp_artifacts` 参数签名。四项新增回归和既有真细长梁/柱折断测试均通过；未改发布脚本。另复验旧GNSS与微型泵均通过综合诊断。
+
+## 既有跨行业实测记录：23 个模型
 
 建筑设施、暖通、工业管道、机械传动、电气电子、仪表、制造设备、农业水利和机械装配共 9 个用途族。最大建筑模型长 7,498 mm、35 个实体；脚踏泵整机 355 个实体、4,963 个 BRep 面；底盘 47 个实体、1,296 面。均为公开源 CAD，不是自造块或尺寸变体凑数。
 

@@ -37,6 +37,14 @@ python main.py convert projects/samples/GB-105_高压化工三通法兰截止阀
 python main.py batch projects/samples --out-dir output/dxf/batch
 ```
 
+For a dense assembly, inspect the original BOM sequence or read the overview JSON unannotated IDs, then export just one original occurrence:
+
+```bash
+python main.py convert assembly.step --part-seq 38 -o detail.dxf --preview detail.png --json
+```
+
+The source occurrence number is recorded in JSON. It must be positive and exist in the original BOM; do not use a custom BOM override or batch folder. The detail title and bounds are computed from the actual selected source shape. This is not automatic full subassembly grouping.
+
 ### 2.2 Building Standalone EXE + `.7z` Release
 Run `scripts\build_exe_7z.bat` on Windows, or:
 ```bash

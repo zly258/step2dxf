@@ -57,7 +57,7 @@ from core.locked_lru import LockedLRUCache
 from engine.feature_extractor import FeatureSummary3D, recognize_3d_features
 from engine.hlr_projector import project_three_views
 from engine.section_slicer import build_detail_view_b, build_section_view_aa
-from engine.step_reader import load_step_model
+from engine.step_reader import load_step_model, get_occ_shape, compute_exact_bbox_pyocc
 
 # Cap of 8 loaded models is enough for an assembly master + a few open parts
 # without retaining every STEP opened in a long session.
@@ -495,7 +495,7 @@ class StepToDxfPipeline:
 
         bom_rows_cnt = len(loaded.bom_items) if (loaded.is_assembly or cfg.custom_bom_rows) else 0
         active_views = _prune_redundant_views(raw_views, cfg, is_assembly=loaded.is_assembly)
-        active_views = apply_broken_view_if_needed(active_views, cfg, is_assembly=loaded.is_assembly)
+        active_views = apply_broken_view_if_needed(active_views, cfg, is_assembly=loaded.is_assembly, source_size_xyz=loaded.size_xyz)
         # Keep raw_views updated for broken views while preserving unpruned views in raw_views cache
         for _k_av, _v_av in active_views.items():
             raw_views[_k_av] = _v_av
@@ -698,6 +698,10 @@ class StepToDxfPipeline:
         part_seq: int,
         output_dxf_path: Optional[str | Path] = None,
         force_recalculate_hlr: bool = False,
+        output_preview_png: Optional[str | Path] = None,
+        include_dimensions: bool = True,
+        export_color_pdf: Optional[bool] = None,
+        export_bw_pdf: Optional[bool] = None,
     ) -> ConversionResult:
         """
         Generate the detailed manufacturing drawing (`dim_mode = 'PART'`) for a single sub-part (`part_seq`)
@@ -707,7 +711,30 @@ class StepToDxfPipeline:
         if part_spec is None:
             raise ValueError(f"Assembly part seq={part_seq} not found in BOM")
 
-        sub_shape = part_spec.part_shape if part_spec.part_shape is not None else assembly_model.shape
+        if part_spec.part_shape is None:
+            raise ValueError(f"Original geometry for BOM seq={part_seq} is unavailable")
+        sub_shape = part_spec.part_shape
+        bounds = part_spec.bbox
+        occ = get_occ_shape(sub_shape)
+        if occ is not None:
+            # The assembly BOM uses fast conservative envelopes for indexing.
+            # A detail drawing needs the selected occurrence's actual bounds.
+            bounds = compute_exact_bbox_pyocc(occ, optimal=True)
+            if isinstance(sub_shape, dict):
+                sub_shape = {**sub_shape, "bbox": bounds}
+
+        # The automatically generated assembly row name includes its fast
+        # indexing envelope. Do not repeat that approximate size on the
+        # actual occurrence detail title (e.g. a thin curved washer).
+        detail_spec = copy.copy(part_spec)
+        detail_spec.bbox = bounds
+        detail_spec.part_shape = sub_shape
+        prior_suffix = f" {part_spec.thickness:g}×{part_spec.width:g}×{part_spec.length:g}"
+        true_dims = sorted(max(0.0, bounds[i+3]-bounds[i]) for i in range(3))
+        detail_spec.thickness, detail_spec.width, detail_spec.length = (round(x, 3) for x in true_dims)
+        if part_spec.name.endswith(prior_suffix):
+            detail_spec.name = part_spec.name[:-len(prior_suffix)] + " " + "×".join(
+                f"{x:.3f}".rstrip("0").rstrip(".") for x in true_dims)
 
         ws_paths: Optional[ModelWorkspacePaths] = None
         if getattr(self.config, "use_project_workspace", True) and assembly_model.file_path:
@@ -716,25 +743,25 @@ class StepToDxfPipeline:
         sub_model = LoadedStepModel(
             file_path=assembly_model.file_path,
             drawing_no=part_spec.code,
-            part_name=part_spec.name,
+            part_name=detail_spec.name,
             material=part_spec.material,
             shape=sub_shape,
-            bbox_3d=part_spec.bbox,
-            bom_items=[part_spec],
+            bbox_3d=bounds,
+            bom_items=[detail_spec],
             total_weight_kg=part_spec.unit_weight_kg,
             solid_index=part_seq,
         )
 
         sub_cfg = copy.deepcopy(self.config)
         sub_cfg.preset_drawing_no = part_spec.code
-        sub_cfg.preset_part_name = part_spec.name
+        sub_cfg.preset_part_name = detail_spec.name
         sub_cfg.material_name = part_spec.material
         sub_cfg.enable_bom_table = False
         sub_cfg.enabled_views = [v for v in self.config.enabled_views if v not in ("SECTION_AA", "DETAIL_B")] or ["FRONT", "TOP", "LEFT", "ISO"]
         sub_cfg.custom_view_positions.clear()
         sub_cfg.sync_block_attrs_from_fields()
 
-        safe_name = part_spec.name.replace("/", "_").replace(" ", "_")
+        safe_name = detail_spec.name.replace("/", "_").replace(" ", "_")
         if output_dxf_path:
             out_p = Path(output_dxf_path)
         elif ws_paths is not None:
@@ -747,12 +774,14 @@ class StepToDxfPipeline:
             loaded=sub_model,
             step_file_for_cache=cache_tag,
             out_p=out_p,
-            output_preview_png=None,
-            include_dimensions=True,
+            output_preview_png=output_preview_png,
+            include_dimensions=include_dimensions,
             dim_mode="PART",
             cfg=sub_cfg,
             ws_paths=ws_paths,
             force_recalculate_hlr=force_recalculate_hlr,
+            export_color_pdf=export_color_pdf,
+            export_bw_pdf=export_bw_pdf,
         )
 
     def convert(
@@ -817,11 +846,16 @@ class StepToDxfPipeline:
                 material=self.config.material_name,
             )
             tracker.begin_stage(PipelineStage.FEATURE_3D, "正在提取三维特征与 BOM 清单...")
-            features_3d = cached_features or recognize_3d_features(loaded.shape)
-            if cache_key:
-                _LOADED_MODEL_CACHE[cache_key] = (copy.copy(loaded), features_3d)
+            # A selected-occurrence sheet is independent of assembly-level
+            # features. Avoid expensive global recognition in this path.
+            if not part_seq:
+                features_3d = cached_features or recognize_3d_features(loaded.shape)
+                if cache_key:
+                    _LOADED_MODEL_CACHE[cache_key] = (copy.copy(loaded), features_3d)
 
         bom_override = str(custom_bom_json) if custom_bom_json else self.config.custom_bom_json_path
+        if part_seq and bom_override:
+            raise ValueError("Selected detail must refer to original BOM; custom BOM cannot select a source occurrence")
         if bom_override and Path(bom_override).exists():
             loaded.bom_items = load_bom_items_from_json(bom_override, loaded.bom_items)
             loaded.total_weight_kg = round(sum(it.total_weight_kg for it in loaded.bom_items), 2)
@@ -834,6 +868,10 @@ class StepToDxfPipeline:
                 part_seq=int(part_seq),
                 output_dxf_path=output_dxf_path,
                 force_recalculate_hlr=force_recalculate_hlr,
+                output_preview_png=output_preview_png,
+                include_dimensions=include_dimensions,
+                export_color_pdf=export_color_pdf,
+                export_bw_pdf=export_bw_pdf,
             )
 
         if output_dxf_path is not None:

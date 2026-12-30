@@ -1432,5 +1432,252 @@
     "source_license_sha256": "80b3c74490022dc3f5dc9b8c22aa6808744d2f84e3d8cae76a78702010a3139b",
     "attribution": "Atarity",
     "note": "Actual unchanged source STEP; independent OCP readback; file declared SI millimetres. Contributor attribution from pinned file history. Source geometry render and DXF preview are test evidence; original model is not redistributed."
+  },
+  {
+    "name": "vds_compressor",
+    "filename": "vds_compressor.step",
+    "source_url": "https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/VDS/compressor/compressor.stp",
+    "source_path": "models/VDS/compressor/compressor.stp",
+    "license": "NIST Engineering Design Models, public source terms",
+    "license_url": "https://github.com/usnistgov/engineering-design-models/blob/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/LICENSE.md",
+    "note": "metric STEP source declaration; public repository test model, not claim of operating equipment; NIST repository hosts VDS/STI engineering benchmark files; third-party copyright scope not established, numerical results only, no source geometry images redistributed.",
+    "bytes": 1292321,
+    "sha256": "295477a847238df3da4e38233e445423f3e39ab03796b9a81cd3c421078498b3",
+    "repo": "usnistgov/engineering-design-models",
+    "revision": "dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a",
+    "history_url": "https://github.com/usnistgov/engineering-design-models/commits/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/VDS/compressor/compressor.stp",
+    "dataset": "quality_round"
+  },
+  {
+    "name": "vds_chamber",
+    "filename": "vds_chamber.step",
+    "source_url": "https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/VDS/chamber/chamber.stp",
+    "source_path": "models/VDS/chamber/chamber.stp",
+    "license": "NIST Engineering Design Models, public source terms",
+    "license_url": "https://github.com/usnistgov/engineering-design-models/blob/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/LICENSE.md",
+    "note": "metric STEP source declaration; public repository test model, not claim of operating equipment; NIST repository hosts VDS/STI engineering benchmark files; third-party copyright scope not established, numerical results only, no source geometry images redistributed.",
+    "bytes": 136656,
+    "sha256": "d01fd1d6f93f660181bd8843be81d4c8497176054543356d884bedc018356732",
+    "repo": "usnistgov/engineering-design-models",
+    "revision": "dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a",
+    "history_url": "https://github.com/usnistgov/engineering-design-models/commits/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/VDS/chamber/chamber.stp",
+    "dataset": "quality_round"
+  },
+  {
+    "name": "vds_impeller",
+    "filename": "vds_impeller.step",
+    "source_url": "https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/VDS/impeller/impeller.stp",
+    "source_path": "models/VDS/impeller/impeller.stp",
+    "license": "NIST Engineering Design Models, public source terms",
+    "license_url": "https://github.com/usnistgov/engineering-design-models/blob/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/LICENSE.md",
+    "note": "metric STEP source declaration; public repository test model, not claim of operating equipment; NIST repository hosts VDS/STI engineering benchmark files; third-party copyright scope not established, numerical results only, no source geometry images redistributed.",
+    "bytes": 491764,
+    "sha256": "6bd7ee4e4e9cd6ec902732cba5ba71f786d4cd4fb983fa198c22a06ba3325915",
+    "repo": "usnistgov/engineering-design-models",
+    "revision": "dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a",
+    "history_url": "https://github.com/usnistgov/engineering-design-models/commits/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/VDS/impeller/impeller.stp",
+    "dataset": "quality_round"
+  },
+  {
+    "name": "vds_impeller_housing",
+    "filename": "vds_impeller_housing.step",
+    "source_url": "https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/VDS/impeller_housing/impeller_housing.stp",
+    "source_path": "models/VDS/impeller_housing/impeller_housing.stp",
+    "license": "NIST Engineering Design Models, public source terms",
+    "license_url": "https://github.com/usnistgov/engineering-design-models/blob/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/LICENSE.md",
+    "note": "metric STEP source declaration; public repository test model, not claim of operating equipment; NIST repository hosts VDS/STI engineering benchmark files; third-party copyright scope not established, numerical results only, no source geometry images redistributed.",
+    "bytes": 12905,
+    "sha256": "86e25b731369dcfdff0bb805611b77e13d0d7a8e44b4511c8508eeb74495f6a8",
+    "repo": "usnistgov/engineering-design-models",
+    "revision": "dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a",
+    "history_url": "https://github.com/usnistgov/engineering-design-models/commits/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/VDS/impeller_housing/impeller_housing.stp",
+    "dataset": "quality_round"
+  },
+  {
+    "name": "vds_motor_flange",
+    "filename": "vds_motor_flange.step",
+    "source_url": "https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/VDS/motor_flange/motor_flange.stp",
+    "source_path": "models/VDS/motor_flange/motor_flange.stp",
+    "license": "NIST Engineering Design Models, public source terms",
+    "license_url": "https://github.com/usnistgov/engineering-design-models/blob/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/LICENSE.md",
+    "note": "metric STEP source declaration; public repository test model, not claim of operating equipment; NIST repository hosts VDS/STI engineering benchmark files; third-party copyright scope not established, numerical results only, no source geometry images redistributed.",
+    "bytes": 32599,
+    "sha256": "6542772047cbce822a009b3b4fd3ce15afc899778ecaad526b520a995fbb7b01",
+    "repo": "usnistgov/engineering-design-models",
+    "revision": "dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a",
+    "history_url": "https://github.com/usnistgov/engineering-design-models/commits/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/VDS/motor_flange/motor_flange.stp",
+    "dataset": "quality_round"
+  },
+  {
+    "name": "vds_compcab",
+    "filename": "vds_compcab.step",
+    "source_url": "https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/VDS/compcab/compcab.stp",
+    "source_path": "models/VDS/compcab/compcab.stp",
+    "license": "NIST Engineering Design Models, public source terms",
+    "license_url": "https://github.com/usnistgov/engineering-design-models/blob/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/LICENSE.md",
+    "note": "metric STEP source declaration; public repository test model, not claim of operating equipment; NIST repository hosts VDS/STI engineering benchmark files; third-party copyright scope not established, numerical results only, no source geometry images redistributed.",
+    "bytes": 294310,
+    "sha256": "dd23aa82f0e2dd264582d46868e5420750d3f520942ea926d0c2329c4503598f",
+    "repo": "usnistgov/engineering-design-models",
+    "revision": "dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a",
+    "history_url": "https://github.com/usnistgov/engineering-design-models/commits/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/VDS/compcab/compcab.stp",
+    "dataset": "quality_round"
+  },
+  {
+    "name": "sti_valve",
+    "filename": "sti_valve.step",
+    "source_url": "https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/STEP/STI/valve/valve.stp",
+    "source_path": "models/STEP/STI/valve/valve.stp",
+    "license": "NIST Engineering Design Models, public source terms",
+    "license_url": "https://github.com/usnistgov/engineering-design-models/blob/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/LICENSE.md",
+    "note": "metric STEP source declaration; public repository test model, not claim of operating equipment; NIST repository hosts VDS/STI engineering benchmark files; third-party copyright scope not established, numerical results only, no source geometry images redistributed.",
+    "bytes": 43678,
+    "sha256": "b97a2f11a27bf1672dc63299fb48b5f74b4fe9fe934c87578e3fcfca9d93eeb7",
+    "repo": "usnistgov/engineering-design-models",
+    "revision": "dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a",
+    "history_url": "https://github.com/usnistgov/engineering-design-models/commits/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/STEP/STI/valve/valve.stp",
+    "dataset": "quality_round"
+  },
+  {
+    "name": "roof_steel_sheets",
+    "filename": "roof_steel_sheets.step",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Architectural%20Parts/Roof/steel-sheets-2000mm.step",
+    "source_path": "Architectural Parts/Roof/steel-sheets-2000mm.step",
+    "license": "CC BY 3.0 (FreeCAD library contributor terms)",
+    "license_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "note": "metric STEP source declaration; public repository test model, not claim of operating equipment",
+    "bytes": 260465,
+    "sha256": "5c7091f1bbc49c9c02974ad34f756869ceb152798cf73ba65b4c906cd7004a9d",
+    "repo": "FreeCAD/FreeCAD-library",
+    "revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "history_url": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Architectural%20Parts/Roof/steel-sheets-2000mm.step",
+    "dataset": "quality_round",
+    "history": [
+      {
+        "commit": "6f071a4bab37fff7784092548e6dbff21499b751",
+        "contributor": "WladIMirG",
+        "summary": "INICIO"
+      },
+      {
+        "commit": "01b153366d8896a2a640853274ed4fac773ac4ef",
+        "contributor": "nicoguaro",
+        "summary": "Generate STL and STEP files for the missing pieces"
+      }
+    ]
+  },
+  {
+    "name": "extended_duct_bend",
+    "filename": "extended_duct_bend.step",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/HVAC/Ducts/Rectangular/Conections/Extended_retangular_bend.step",
+    "source_path": "HVAC/Ducts/Rectangular/Conections/Extended_retangular_bend.step",
+    "license": "CC BY 3.0 (FreeCAD library contributor terms)",
+    "license_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "note": "metric STEP source declaration; public repository test model, not claim of operating equipment",
+    "bytes": 259412,
+    "sha256": "e42f03482aef67c615531c7aa96ff98f6a0b5f1e761b434cb81eb1cfb8f7b144",
+    "repo": "FreeCAD/FreeCAD-library",
+    "revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "history_url": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/HVAC/Ducts/Rectangular/Conections/Extended_retangular_bend.step",
+    "dataset": "quality_round",
+    "history": [
+      {
+        "commit": "6f071a4bab37fff7784092548e6dbff21499b751",
+        "contributor": "WladIMirG",
+        "summary": "INICIO"
+      },
+      {
+        "commit": "9d61a035b8c81e133763920164e14dad93e90998",
+        "contributor": "Francisco-Rosa",
+        "summary": "Added HVAC folder and componentes"
+      }
+    ]
+  },
+  {
+    "name": "ppa_column_connector",
+    "filename": "ppa_column_connector.step",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Industrial%20Design/Connectors/Ironsmith%20Parts/PPA100.step",
+    "source_path": "Industrial Design/Connectors/Ironsmith Parts/PPA100.step",
+    "license": "CC BY 3.0 (FreeCAD library contributor terms)",
+    "license_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "note": "metric STEP source declaration; public repository test model, not claim of operating equipment",
+    "bytes": 122429,
+    "sha256": "58a626d8acbc4de91b2f8d582c87e08c5f41d5d0e784ae77402727328add122c",
+    "repo": "FreeCAD/FreeCAD-library",
+    "revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "history_url": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Industrial%20Design/Connectors/Ironsmith%20Parts/PPA100.step",
+    "dataset": "quality_round",
+    "history": [
+      {
+        "commit": "3feb0daed9ae99c691bb3dfd9a800a2d611f658b",
+        "contributor": "xolotl-hub",
+        "summary": "diamond"
+      }
+    ]
+  },
+  {
+    "name": "laundry_equipment",
+    "filename": "laundry_equipment.step",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Industrial%20Design/Appliances/LaundryMachine_600mm.step",
+    "source_path": "Industrial Design/Appliances/LaundryMachine_600mm.step",
+    "license": "CC BY 3.0 (FreeCAD library contributor terms)",
+    "license_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "note": "metric STEP source declaration; public repository test model, not claim of operating equipment",
+    "bytes": 81713,
+    "sha256": "e777a58f8b5e08096f0a2d5b0da5ac3ab22cb01fc0a67ff2ac20e56619696de6",
+    "repo": "FreeCAD/FreeCAD-library",
+    "revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "history_url": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Industrial%20Design/Appliances/LaundryMachine_600mm.step",
+    "dataset": "quality_round",
+    "history": [
+      {
+        "commit": "c48dd89d1b1181148bb0cc03d1a63eff6d6c949d",
+        "contributor": "xolotl-hub",
+        "summary": "organization and other additions"
+      }
+    ]
+  },
+  {
+    "name": "industrial_din_rail",
+    "filename": "industrial_din_rail.step",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Mountings/DIN%20rail%20EN60715/din_rail.step",
+    "source_path": "Mechanical Parts/Mountings/DIN rail EN60715/din_rail.step",
+    "license": "CC BY 3.0 (FreeCAD library contributor terms)",
+    "license_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "note": "metric STEP source declaration; public repository test model, not claim of operating equipment",
+    "bytes": 40713,
+    "sha256": "b0fc1c394788449b7477b3c75fdc326639620a005696a9e111cb7458120a3f38",
+    "repo": "FreeCAD/FreeCAD-library",
+    "revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "history_url": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Mountings/DIN%20rail%20EN60715/din_rail.step",
+    "dataset": "quality_round",
+    "history": [
+      {
+        "commit": "4ac697daeacaff35e43889cff6da0816ebd91d6f",
+        "contributor": "charles-fox",
+        "summary": "add DIN rail"
+      }
+    ]
+  },
+  {
+    "name": "folding_table",
+    "filename": "folding_table.step",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Industrial%20Design/Tables/Wooden%20Folding%20Table.step",
+    "source_path": "Industrial Design/Tables/Wooden Folding Table.step",
+    "license": "CC BY 3.0 (FreeCAD library contributor terms)",
+    "license_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "note": "metric STEP source declaration; public repository test model, not claim of operating equipment",
+    "bytes": 198437,
+    "sha256": "24f2acbdf7778dc58db39f5bffd0f0086b00b01e3292efe87ecd0150ea975f54",
+    "repo": "FreeCAD/FreeCAD-library",
+    "revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "history_url": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Industrial%20Design/Tables/Wooden%20Folding%20Table.step",
+    "dataset": "quality_round",
+    "history": [
+      {
+        "commit": "075b90e9d0524f3f1a34aed0916fa36d682a439c",
+        "contributor": "mhtondin",
+        "summary": "Wooden Folding Table"
+      }
+    ]
   }
 ]

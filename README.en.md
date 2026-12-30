@@ -14,7 +14,7 @@
 
 **STEP2DXF** turns STEP parts and assemblies into editable engineering drawings using OpenCASCADE hidden-line removal, orthographic and isometric views, automatic dimensions, and assembly bills of materials. Use the desktop workbench or batch-convert models through the CLI.
 
-**Independent public engineering validation:** [Final report, sources and limitations](./docs/VALIDATION_REPORT.en.md). Covers public CAD across building facilities, HVAC, piping, electrical and mechanical equipment, including hundreds-solid assemblies. Compare source geometry with actual drawings, native-DXF readback and annotation diagnostics; failures and partial BOM callout coverage are disclosed.
+**Independent public engineering validation:** [Final report, sources and limitations](./docs/VALIDATION_REPORT.en.md). Covers public CAD across building facilities, HVAC, piping, electrical and mechanical equipment, including hundreds-solid assemblies, trimmed freeform bounds and selected occurrence drawings. Compare source geometry with actual drawings, native-DXF readback and annotation diagnostics; failures and partial BOM callout coverage are disclosed.
 
 ## Real output: from model to drawing
 
@@ -96,6 +96,7 @@ The output is an `audit()`-validated R2010 DXF. Add `--json` for a structured re
 |---|---|
 | `python main.py` | Launch the PySide6 desktop workbench (same as `--gui`) |
 | `python main.py convert <input.stp> -o <out.dxf>` | Convert one model to DXF (`--mode`, `--views`, `--paper`, `--pdf-color`/`--pdf-bw`, `--json`, and more) |
+| `python main.py convert assembly.step --part-seq 38 -o detail.dxf --json` | Generate exactly one original BOM occurrence detail (use inspect or overview JSON to identify it) |
 | `python main.py batch <input_dir> --out-dir <output_dir>` | Batch-convert every STEP file in a directory |
 | `python main.py inspect <input.stp> --json` | Analyze only (assembly detection, solid count, 3D bbox, BOM, hole features) without rendering DXF |
 | `python main.py --ai-schema` | Print the JSON tool schema for AI agents |

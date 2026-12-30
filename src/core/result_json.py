@@ -52,6 +52,7 @@ def result_to_json_dict(res: ConversionResult) -> Dict[str, Any]:
         "dxf_file": str(res.dxf_file),
         "preview_png": str(res.preview_png) if res.preview_png else None,
         "drawing_no": res.model.drawing_no,
+        "source_part_seq": res.model.solid_index or None,
         "part_name": res.model.part_name,
         "material": res.model.material,
         "dim_mode": res.dim_mode,
@@ -69,6 +70,7 @@ def result_to_json_dict(res: ConversionResult) -> Dict[str, Any]:
         "layout_geometry_conflicts": layout_conflicts,
         "bom_annotation_coverage": coverage,
         "projection_extent_checks": projection_checks,
+        "broken_views": {name: dict(view.break_info) for name, view in views if getattr(view, "break_info", None)},
         "forbidden_zones_mm": [list(z) for z in res.forbidden_zones],
         "views": list(res.placed_views.keys()),
         "view_positions_mm": {

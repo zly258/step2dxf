@@ -1,8 +1,85 @@
 # Independent public STEP engineering drawing validation
 
-This report uses two distinct sets of **60 unique public metric STEP files**. The new cross-industry cohort was fully rerun on the final candidate; the earlier 37-file cohort is recorded separately and is not claimed to have been completely retested. Source STEP and DXF files are not redistributed. See the [pinned sources, licenses and attribution](validation_sources.json) and [independent native-DXF evidence](validation_results.json).
+The source manifest now contains **73 unique public STEP files declaring metric mm**, identified by SHA256. Thirteen new files were fully run; the prior square-round transition and lead screw controls and four selected real pump occurrence sheets were rechecked. The earlier 23 and 37 cohorts remain separate historical measurements, not a claim that every prior file was fully rerun. Original STEP and DXF files are not redistributed. [Pinned sources, licenses, and attribution](validation_sources.json) · [Independent native-DXF evidence](validation_results.json).
 
-## Cross-industry validation: 23 new models
+## Source-geometry quality and selected occurrence details
+
+New FreeCAD Library and NIST VDS/STI engineering archive sources cover structural sheet, HVAC, connectors, electrical mounts, equipment, assemblies and mechanical components. NIST archive models are reference design data, not claims of operational plants or certified machinery. Third-party rights on those archival source designs have not been individually established, so only measurements and links are published, not their geometry images. Files declare mm; no conversion from inch-based source files was performed, and nominal design intent is not assumed.
+
+| Same-source actual diagnostics (13 new sources) | Before | Final candidate |
+|---|---:|---:|
+| Actual DXF produced within 180 seconds | 13/13 | 13/13 |
+| DXF structural audit errors | 0 | 0 |
+| Three orthographic extent checks passed | 12/13 | 13/13 |
+| Native linear endpoints and display rounding verified | 147/149 | 148/148 |
+| Text overlap, outline, frame escape and table/frame clashes | 0 | 0 |
+| Combined diagnostic incl. source BRep validity and BOM coverage | 11/13 | **12/13** |
+
+Maximum actual new-cohort span difference is **0.009815 mm**. The NIST VDS compressor's source BRep is invalid (255 faces): its output passed projection, structure and 23 native dimension checks but remains reference-only. These diagnostics do not certify manufacturing, every feature dimension, or GD&T.
+
+### Three observed corrections
+
+1. **Trimmed BRep supports, not loose spline bounds:** the earlier 7.073 mm square-round transition X discrepancy was not confirmed missing silhouette geometry. OCCT AddOptimal returned X=-6.896625…300.177369 mm. Independent original-BRep distance to six outside support planes gave X=-0.000000268…300.000632 mm, corroborated by 189,474 nodes of a 0.005 mm mesh. Real baseline and candidate DXFs both span about 300 mm with maximum actual three-view discrepancy 0.007392 mm. Baseline incorrectly reported 307.074 in its model metadata; candidate reports 300.001. Only valid freeform BReps with at most 80 faces receive six bounded support queries; all witness coordinates and distances must agree, otherwise retain conservative bounds. The four source solids, 46 faces and 17 native linear dimensions are preserved; no missing outline is fabricated.
+2. **Fine genuine curved silhouette edges:** a fixed 0.1 mm segment filter discarded real visible extremal edges on the 720-face lead screw. Exact-mode orthographic freeform Poly HLR uses the shortest source extent to preserve short segments for aspect ratios ≥20, without increasing mesh refinement. Actual maximum span discrepancy 0.152531→0.000231 mm, versus independent source supports of 8.1097277×8.1097308×251.25 mm. Native linear dimensions 4→3 (8.1, 251.2, 8.1), so one detail dimension is no longer generated; thread semantics remain unverified. Actual CLI times 112.3→120.6 s under different concurrent loads, not a speedup claim.
+3. **No accidental wide-sheet break:** a real 840×2000×25 mm roof sheet was wrongly shortened along its 840 mm width to 662 mm; two native definition-point spans disagreed with their labels by 178 mm. The corrected break criterion checks all three source dimensions; actual orthographic extents agree to about 1e-12 mm, and all 8 native linear endpoints and display labels verify. ISO depiction returns to full shape. Actual long-beam/column break regressions still pass; JSON now discloses intentionally broken views, whose shortened endpoints must not be used as full source-space measures.
+
+### One exact original BOM occurrence at a time
+
+Use `inspect` or the overview JSON's `bom_annotation_coverage.unannotated_item_ids`, then:
+
+```bash
+python main.py convert pump.step --part-seq 38 -o pump_38.dxf --preview pump_38.png --json
+```
+
+The selection is one original occurrence, not a guessed part name or the entire assembly; nonpositive/unknown IDs, directory batches and custom BOM overrides are rejected. Four omitted original occurrences from the actual 355-solid pedal pump (only 22 overview callouts) were converted:
+
+| Original seq | Source solids/faces | Actual source XYZ spans (mm) | Native linear | Combined diagnostic |
+|---|---:|---|---:|---|
+| 38 | 1/21 | 55×49.870799×55 | 11/11 | Pass |
+| 39 | 1/5 | 48×18.232980×48 | 6/6 | Pass |
+| 55 | 1/199 | 35×35×3 | 3/3 | Pass |
+| 73 | 1/12 | 22×22×6 | 3/3 | Pass |
+
+Four actual sheets independently re-read as the selected valid original solid, 23/23 native linear dimensions and layout checks passed. Original overview BOM indexing envelope for #55 was 37.9×37.9×6.7 mm, while the actual source detail is 35×35×3 mm. **Detail bounds and title now use source geometry, but all overview BOM fast-envelope dimensions have not been corrected.** Four examples are not coverage of all 333 omitted IDs or automatic subassembly grouping. Template material, weight, technical requirements and finish are editable assumptions, not source certification.
+
+### Actual output images
+
+Real original BRep rendering or actual CLI before/after previews, paired with independent DXF readback. Credits and source licenses are recorded in the [source manifest](validation_sources.json).
+
+| Evidence | Actual result |
+|---|---|
+| Square-round transition: source and drawing | [![Square-round transition: source and drawing](images/public-validation/quality_square_round_duct.jpg)](images/public-validation/quality_square_round_duct.jpg) |
+| Lead screw actual before/after | [![Lead screw actual before/after](images/public-validation/quality_threaded_lead_screw_comparison.jpg)](images/public-validation/quality_threaded_lead_screw_comparison.jpg) |
+| Roof sheet break correction | [![Roof sheet break correction](images/public-validation/quality_roof_steel_sheets_comparison.jpg)](images/public-validation/quality_roof_steel_sheets_comparison.jpg) |
+| Real multi-solid duct | [![Real multi-solid duct](images/public-validation/quality_extended_duct_bend.jpg)](images/public-validation/quality_extended_duct_bend.jpg) |
+| Column connector | [![Column connector](images/public-validation/quality_ppa_column_connector.jpg)](images/public-validation/quality_ppa_column_connector.jpg) |
+| Four selected original pump occurrence sheets | [![Four selected original pump occurrence sheets](images/public-validation/quality_pump_selected_details.jpg)](images/public-validation/quality_pump_selected_details.jpg) |
+
+### Thirteen new actual cases
+
+CLI measured wall times are concurrent observations, not an isolated performance benchmark. The established extent diagnostic threshold remains max(0.0002, min(0.05, 0.001×source span)) mm, not manufacturing tolerance.
+
+| Model / source | Solids/faces | Native linear | Max span delta (mm) | Combined diagnostic | CLI s |
+|---|---:|---:|---:|---|---:|
+| [Extended rectangular duct bend](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/HVAC/Ducts/Rectangular/Conections/Extended_retangular_bend.step) | 4/76 | 10/10 | 4.45262e-05 | Pass | 8.4 |
+| [Folding table assembly](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Industrial%20Design/Tables/Wooden%20Folding%20Table.step) | 14/116 | 15/15 | 3.40797e-05 | Pass | 8.5 |
+| [EN60715 DIN rail](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Mountings/DIN%20rail%20EN60715/din_rail.step) | 1/30 | 6/6 | 0 | Pass | 9.2 |
+| [Laundry equipment](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Industrial%20Design/Appliances/LaundryMachine_600mm.step) | 1/31 | 18/18 | 0 | Pass | 9.5 |
+| [Column connector](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Industrial%20Design/Connectors/Ironsmith%20Parts/PPA100.step) | 1/32 | 10/10 | 2.84217e-14 | Pass | 9.5 |
+| [Profiled steel roof sheet](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Architectural%20Parts/Roof/steel-sheets-2000mm.step) | 1/62 | 8/8 | 9.98313e-13 | Pass | 11.3 |
+| [STI valve reference](https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/STEP/STI/valve/valve.stp) | 1/44 | 4/4 | 3.55271e-15 | Pass | 11.8 |
+| [VDS chamber](https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/VDS/chamber/chamber.stp) | 1/50 | 18/18 | 0.00981477 | Pass | 19.3 |
+| [VDS cabinet reference](https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/VDS/compcab/compcab.stp) | 1/170 | 11/11 | 3.41061e-13 | Pass | 14.8 |
+| [VDS compressor reference](https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/VDS/compressor/compressor.stp) | 1/255 | 23/23 | 0.000207293 | Invalid source BRep | 24.9 |
+| [VDS impeller](https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/VDS/impeller/impeller.stp) | 1/89 | 7/7 | 3.43273e-05 | Pass | 10.5 |
+| [VDS impeller housing](https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/VDS/impeller_housing/impeller_housing.stp) | 1/8 | 6/6 | 4.56801e-05 | Pass | 6.8 |
+| [VDS motor flange](https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/VDS/motor_flange/motor_flange.stp) | 1/17 | 12/12 | 4.71498e-05 | Pass | 7.4 |
+
+### Regression
+
+Final code full suite: **195 passed, 2 failed** out of 197 (166.68 s). Both failures are the existing release-packaging tests: EXE user-manual staging and the `clean_temp_artifacts` signature. Four new targeted regressions and existing genuine slender beam/column break tests pass; packaging scripts are unchanged. The earlier GNSS and mini vacuum pump controls were also rechecked and passed the combined diagnostic.
+
+## Earlier cross-industry dataset: 23 models
 
 Nine application families cover building components, HVAC, industrial piping, mechanical transmission, electrical/electronics, instrumentation, manufacturing equipment, agricultural water systems and mechanical assemblies. The largest building model spans 7,498 mm (35 solids); the water-pump assembly has 355 solids and 4,963 BRep faces; the chassis has 47 solids and 1,296 faces. These are real public CAD sources, not dummy primitives or repeated size variants.
 

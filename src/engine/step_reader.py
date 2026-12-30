@@ -13,6 +13,7 @@ millimetres. The already-read STEP text is also scanned in memory for analytic C
 from __future__ import annotations
 
 import logging
+import math
 import re
 import tempfile
 from pathlib import Path
@@ -288,6 +289,71 @@ def _parsed_step_for_solid(
     }
 
 
+def _refine_trimmed_surface_bounds(shape: Any, bounds: Tuple[float, ...]) -> Tuple[float, ...]:
+    """Compute trimmed-BRep support points, not spline control-net bounds.
+
+    OCCT AddOptimal is conservative for some trimmed spline/offset surfaces.
+    In modest valid models only, six plane/shape distance queries provide
+    independent source extrema. The planes lie well outside the existing
+    AABB and cover its transverse range; require a full set of verified
+    witness pairs and keep the conservative bounds on any failure.
+    """
+    from OCP.BRepAdaptor import BRepAdaptor_Surface
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace
+    from OCP.BRepCheck import BRepCheck_Analyzer
+    from OCP.BRepExtrema import BRepExtrema_DistShapeShape
+    from OCP.GeomAbs import GeomAbs_BSplineSurface, GeomAbs_BezierSurface, GeomAbs_OffsetSurface
+    from OCP.gp import gp_Dir, gp_Pln
+
+    count = 0
+    has_freeform = False
+    exp = TopExp_Explorer(shape, TopAbs_FACE)
+    while exp.More():
+        count += 1
+        if count > 80:  # No expensive extrema loop on large/complex assemblies.
+            return bounds
+        surface = BRepAdaptor_Surface(TopoDS.Face(exp.Current())).GetType()
+        has_freeform |= surface in (GeomAbs_BSplineSurface, GeomAbs_BezierSurface, GeomAbs_OffsetSurface)
+        exp.Next()
+    if not has_freeform or not BRepCheck_Analyzer(shape).IsValid():
+        return bounds
+    spans = tuple(bounds[i+3] - bounds[i] for i in range(3))
+    diag = math.hypot(*spans)
+    if not math.isfinite(diag) or diag <= 0.0:
+        return bounds
+    tol = max(1e-6, diag * 1e-9)
+    center = [(bounds[i] + bounds[i+3]) / 2.0 for i in range(3)]
+    refined = list(bounds)
+    for axis in range(3):
+        direction = [0.0, 0.0, 0.0]
+        direction[axis] = 1.0
+        for high in (False, True):
+            p = center.copy()
+            index = axis + (3 if high else 0)
+            p[axis] = bounds[index] + (diag if high else -diag)
+            plane = gp_Pln(gp_Pnt(*p), gp_Dir(*direction))
+            face = BRepBuilderAPI_MakeFace(plane, -2*diag, 2*diag, -2*diag, 2*diag).Face()
+            dist = BRepExtrema_DistShapeShape(shape, face)
+            if not dist.IsDone() or dist.NbSolution() < 1:
+                return bounds
+            v = dist.Value()
+            w = dist.PointOnShape1(1)
+            z = dist.PointOnShape2(1)
+            xyz, projected = (w.X(), w.Y(), w.Z()), (z.X(), z.Y(), z.Z())
+            witness = xyz[axis]
+            distance_bound = p[axis] + (-v if high else v)
+            if (not all(math.isfinite(x) for x in (*xyz, *projected, v))
+                or abs(witness - distance_bound) > tol
+                or abs(projected[axis] - p[axis]) > tol
+                or any(abs(xyz[k] - projected[k]) > tol for k in range(3) if k != axis)
+                or any(xyz[k] < bounds[k]-tol or xyz[k] > bounds[k+3]+tol for k in range(3))):
+                return bounds
+            refined[index] = witness
+    if any(refined[i+3] < refined[i] for i in range(3)):
+        return bounds
+    return tuple(refined)
+
+
 def compute_exact_bbox_pyocc(shape: Any, *, optimal: bool = False) -> Tuple[float, float, float, float, float, float]:
     """Compute BRep bounds. Main drawing extents use tight geometry; inner
     component indexing uses the conservative fast envelope for performance."""
@@ -302,7 +368,7 @@ def compute_exact_bbox_pyocc(shape: Any, *, optimal: bool = False) -> Tuple[floa
                 raise ValueError("STEP main model has no geometric bounds; cannot produce a valid drawing.")
             return (0.0, 0.0, 0.0, 100.0, 100.0, 100.0)
         cmin, cmax = bbox.CornerMin(), bbox.CornerMax()
-        return (
+        bounds = (
             float(cmin.X()),
             float(cmin.Y()),
             float(cmin.Z()),
@@ -310,6 +376,13 @@ def compute_exact_bbox_pyocc(shape: Any, *, optimal: bool = False) -> Tuple[floa
             float(cmax.Y()),
             float(cmax.Z()),
         )
+        if optimal:
+            try:
+                return _refine_trimmed_surface_bounds(shape, bounds)
+            except Exception:
+                # Native extrema are optional; do not invent tighter limits.
+                _LOG.debug("Trimmed-surface support refinement unavailable", exc_info=True)
+        return bounds
 
 
 def _occ_volume_mm3(shape: Any) -> float:

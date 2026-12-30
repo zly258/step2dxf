@@ -93,6 +93,7 @@ AI_TOOL_SCHEMA: Dict[str, Any] = {
                 "--preview": "Optional PNG preview path for the primary drawing (if set, sub-part PNG previews are also generated).",
                 "--export-png": "Automatically generate PNG preview images alongside all generated DXF files.",
                 "--mode": "Conversion mode: 'auto' (default: assembly + all sub-parts), 'assembly_only', 'parts_only', 'single_part'.",
+                "--part-seq": "Export exactly one original BOM occurrence (positive seq from inspect or overview JSON); cannot be used with batch or BOM override.",
                 "--dim-policy": "Dimensioning policy for primary sheet: 'auto' (default: ASSEMBLY for multi-solid, PART for single-solid), 'assembly', 'part', 'none'.",
                 "--views": "Comma-separated views to project (default: 'FRONT,TOP,LEFT,ISO'; supported: FRONT,TOP,LEFT,ISO,RIGHT,BOTTOM).",
                 "--template": "Path to standalone DXF frame template file (e.g. 'templates/frames/GB_A3_Horizontal.dxf').",
@@ -323,6 +324,7 @@ def _add_common_convert_flags(p: argparse.ArgumentParser) -> None:
     p.add_argument("--hatch-pattern", choices=["ANSI31", "ANSI32", "ANSI37", "ANSI33"], help="Cross-section hatch pattern (default: ANSI31)")
     p.add_argument("--hatch-angle", type=float, help="Base hatch line angle in degrees (default: 45.0)")
     p.add_argument("--hatch-pitch", type=float, help="Hatch line spacing pitch in mm (default: 3.5)")
+    p.add_argument("--part-seq", type=int, help="Export only one original BOM occurrence by positive seq (inspect/overview JSON)")
     p.add_argument("--no-balloons", action="store_true", help="Disable automatic assembly part number balloons (1..N)")
     p.add_argument("--standard", choices=["GB", "ISO", "ASME", "DIN"], help="International CAD drawing standard (GB, ISO, ASME, DIN)")
     p.add_argument("--bom-json", help="Import custom BOM / material table from JSON file")
@@ -458,6 +460,9 @@ def run_templates_command(args: argparse.Namespace) -> int:
 
 
 def run_batch_directory(in_dir: Path, args: argparse.Namespace) -> int:
+    if getattr(args, "part_seq", None) is not None:
+        _emit_output({"status": "error", "error": "--part-seq requires a single STEP file"}, as_json=True, json_out=getattr(args, "json_out", None))
+        return 2
     if not in_dir.exists() or not in_dir.is_dir():
         _emit_output({"status": "error", "error": f"Input directory not found: {in_dir}"}, as_json=True, json_out=getattr(args, "json_out", None))
         return 2
@@ -559,6 +564,11 @@ def run_convert_command(args: argparse.Namespace) -> int:
     cfg = DrawingConfig.load_json(_resolve_cli_config_path(args))
     _apply_cli_overrides_to_config(cfg, args)
 
+    selected_seq = getattr(args, "part_seq", None)
+    if selected_seq is not None and (selected_seq <= 0 or getattr(args, "bom_json", None) or cfg.custom_bom_json_path):
+        _emit_output({"status": "error", "error": "--part-seq must be positive and refer to the original BOM, without a custom BOM override"}, as_json=args.json, json_out=args.json_out)
+        return 2
+
     mode = getattr(args, "mode", "auto").lower()
     if mode == "auto":
         gen_subparts = bool(cfg.generate_subpart_drawings)
@@ -576,7 +586,8 @@ def run_convert_command(args: argparse.Namespace) -> int:
 
     out_dir = Path(args.out_dir) if getattr(args, "out_dir", None) else (Path(args.output).parent if getattr(args, "output", None) else DEFAULT_EXPORT_DXF_DIR)
     out_dir.mkdir(parents=True, exist_ok=True)
-    out_p = Path(args.output) if getattr(args, "output", None) else (out_dir / f"{in_p.stem}.dxf")
+    default_stem = f"{in_p.stem}_part_{selected_seq}" if selected_seq is not None else in_p.stem
+    out_p = Path(args.output) if getattr(args, "output", None) else (out_dir / f"{default_stem}.dxf")
 
     preview_p: Optional[Path] = None
     if getattr(args, "preview", None):
@@ -587,20 +598,24 @@ def run_convert_command(args: argparse.Namespace) -> int:
     pipeline = StepToDxfPipeline(cfg)
     cb = None if getattr(args, "json", False) else _cli_progress_printer
 
-    res = pipeline.convert(
-        step_path=in_p,
-        output_dxf_path=out_p,
-        output_preview_png=preview_p,
-        include_dimensions=include_dims,
-        generate_subparts=gen_subparts,
-        part_seq=getattr(args, "part_seq", None),
-        dim_policy=policy,
-        force_recalculate_hlr=bool(getattr(args, "force_hlr", False) or getattr(args, "no_cache", False)),
-        export_color_pdf=bool(getattr(args, "pdf_color", False)),
-        export_bw_pdf=bool(getattr(args, "pdf_bw", False)),
-        custom_bom_json=getattr(args, "bom_json", None),
-        progress_callback=cb,
-    )
+    try:
+        res = pipeline.convert(
+            step_path=in_p,
+            output_dxf_path=out_p,
+            output_preview_png=preview_p,
+            include_dimensions=include_dims,
+            generate_subparts=gen_subparts,
+            part_seq=getattr(args, "part_seq", None),
+            dim_policy=policy,
+            force_recalculate_hlr=bool(getattr(args, "force_hlr", False) or getattr(args, "no_cache", False)),
+            export_color_pdf=bool(getattr(args, "pdf_color", False)),
+            export_bw_pdf=bool(getattr(args, "pdf_bw", False)),
+            custom_bom_json=getattr(args, "bom_json", None),
+            progress_callback=cb,
+        )
+    except ValueError as exc:
+        _emit_output({"status": "error", "error": str(exc)}, as_json=args.json, json_out=args.json_out)
+        return 2
 
     payload = {
         "status": "ok",
@@ -608,6 +623,7 @@ def run_convert_command(args: argparse.Namespace) -> int:
         "step_file": str(in_p),
         "is_assembly": res.model.is_assembly,
         "solid_count": len(res.model.bom_items),
+        "selected_part_seq": selected_seq,
         "dxf_template": cfg.dxf_template_file,
         "primary_drawing": _result_to_json_dict(res),
         "part_drawings": [_result_to_json_dict(p) for p in res.part_drawings],
