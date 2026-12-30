@@ -127,6 +127,28 @@ def _draw_gb_machining_roughness(
     )
 
 
+def plan_bom_columns(row_count, ix0, iy0, ix1, iy1, tb_w, tb_h, S):
+    """Shared layout/render geometry; include every source row rather than truncating."""
+    if not row_count:
+        return [], 7.6 * S
+    tb_x = ix1 - tb_w
+    available_columns = max(1, 1 + int(max(0., tb_x-ix0-8*S) // (tb_w+3*S)))
+    columns = min(available_columns, max(1, math.ceil(row_count/10)))
+    rows_per_column = math.ceil(row_count/columns) if columns > 1 else row_count
+    row_h = min(7.6*S, max(6*S, (iy1-iy0-tb_h-17.2*S-18*S)/max(1,rows_per_column)))
+    plan = []
+    for i in range(columns):
+        offset = i * rows_per_column
+        count = min(rows_per_column, row_count-offset)
+        if count <= 0:
+            break
+        x1=ix1-i*(tb_w+3*S)
+        y0=iy0+tb_h
+        y1=y0+(17.2 if i==0 else 8.2)*S+count*row_h
+        plan.append((offset,count,(x1-tb_w,y0,x1,y1)))
+    return plan, row_h
+
+
 def merge_identical_bom_rows(rows: List[Dict[str, str]], merge_enabled: bool = True) -> List[Dict[str, str]]:
     """
     Merge BOM rows that share the same normalized component name/dimensions and material
@@ -387,11 +409,9 @@ def draw_gb_sheet_border_and_title_block(
         if bom_rows:
             summary_bar_h = 9.0 * S
             hdr_h = 8.2 * S
-            avail_bom_h = max(48.0 * S, (iy1 - (tb_y + tb_h)) - summary_bar_h - hdr_h - 18.0 * S)
-            max_visible_rows = max(4, int(avail_bom_h / (6.0 * S)))
-            if len(bom_rows) > max_visible_rows:
-                bom_rows = bom_rows[:max_visible_rows]
-            bom_row_h = min(7.6 * S, max(6.0 * S, avail_bom_h / max(1, len(bom_rows))))
+            column_plan, bom_row_h = plan_bom_columns(len(bom_rows), ix0, iy0, ix1, iy1, tb_w, tb_h, S)
+            if any(bounds[3] > iy1 - 18*S for _,_,bounds in column_plan):
+                raise ValueError("BOM cannot fit on the sheet; select a larger paper format or split the assembly drawing.")
 
             raw_col_w = [7.0, 27.0, 66.0, 8.0, 15.0, 18.0, 18.0, 21.0]
             norm_factor = tb_w_paper / sum(raw_col_w)
@@ -401,11 +421,9 @@ def draw_gb_sheet_border_and_title_block(
             for cw in col_widths_paper:
                 col_x.append(col_x[-1] + cw * S)
 
-            # Auto 2-column continuation BOM when assembly exceeds 10 rows and left margin allows
-            max_rows_primary = 10
-            use_two_col_bom = (len(bom_rows) > max_rows_primary) and ((tb_x - tb_w - 6.0 * S) >= (ix0 + 35.0 * S))
-            primary_bom_rows = bom_rows[:max_rows_primary] if use_two_col_bom else bom_rows
-            cont_bom_rows = bom_rows[max_rows_primary:] if use_two_col_bom else []
+            max_rows_primary = column_plan[0][1]
+            primary_bom_rows = bom_rows[:max_rows_primary]
+            cont_bom_rows = bom_rows[max_rows_primary:]
 
             y_sum_bot = tb_y + tb_h
             y_sum_top = y_sum_bot + summary_bar_h

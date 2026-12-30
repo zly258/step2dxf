@@ -16,59 +16,78 @@ from __future__ import annotations
 
 import math
 import re
+from copy import copy
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from shapely.geometry import LineString, box as sbox
 from shapely.strtree import STRtree
+from core.arc_geometry import ccw_arc_span_deg
 
 Rect2D = Tuple[float, float, float, float]
 
 
-def build_visible_geometry_index(placed_views: Dict[str, Any]) -> Tuple[List[LineString], Optional[STRtree]]:
+def build_visible_geometry_index(placed_views: Dict[str, Any], sagitta: float = 0.05) -> Tuple[List[LineString], Optional[STRtree]]:
     """Collect all VISIBLE segments, circles, and arcs across all placed views into a single STRtree."""
     geoms: List[LineString] = []
     for pv in (placed_views or {}).values():
         for seg in getattr(pv, "visible_segments", []) or []:
-            if getattr(seg, "layer", "") == "SECTION_HATCH":
+            if getattr(seg, "layer", "") in ("SECTION_HATCH", "HIDDEN", "CENTER"):
                 continue
-            if math.hypot(seg.x2 - seg.x1, seg.y2 - seg.y1) > 0.15:
+            if math.hypot(seg.x2 - seg.x1, seg.y2 - seg.y1) > 1e-9:
                 geoms.append(LineString([(seg.x1, seg.y1), (seg.x2, seg.y2)]))
         for cir in getattr(pv, "circles", []) or []:
             if getattr(cir, "layer", "") in ("CENTER", "HIDDEN"):
                 continue
             r = float(cir.radius)
-            if r > 0.15:
+            if r > 1e-9:
                 cx, cy = float(cir.cx), float(cir.cy)
-                pts = [(cx + r * math.cos(i * math.pi / 12.0), cy + r * math.sin(i * math.pi / 12.0)) for i in range(25)]
+                max_step = min(math.pi / 12.0, 2.0 * math.acos(max(-1.0, 1.0 - max(sagitta, 1e-8) / r)))
+                n = max(24, min(1440, math.ceil(2.0 * math.pi / max(max_step, 1e-6))))
+                pts = [(cx + r * math.cos(2.0 * math.pi * i / n), cy + r * math.sin(2.0 * math.pi * i / n)) for i in range(n + 1)]
                 geoms.append(LineString(pts))
         for arc in getattr(pv, "arcs", []) or []:
             if getattr(arc, "layer", "") in ("CENTER", "HIDDEN"):
                 continue
             r = float(arc.radius)
-            if r > 0.15:
+            if r > 1e-9:
                 cx, cy = float(arc.cx), float(arc.cy)
                 a0 = math.radians(float(arc.start_angle_deg))
-                a1 = math.radians(float(arc.end_angle_deg))
-                if a1 < a0:
-                    a1 += 2.0 * math.pi
-                n = max(4, int((a1 - a0) / (math.pi / 12.0)) + 1)
-                pts = [(cx + r * math.cos(a0 + (a1 - a0) * i / n), cy + r * math.sin(a0 + (a1 - a0) * i / n)) for i in range(n + 1)]
+                span = math.radians(ccw_arc_span_deg(arc.start_angle_deg, arc.end_angle_deg))
+                if span <= 1e-12:
+                    continue
+                max_step = min(math.pi / 12.0, 2.0 * math.acos(max(-1.0, 1.0 - max(sagitta, 1e-8) / r)))
+                n = max(4, min(1440, math.ceil(span / max(max_step, 1e-6))))
+                pts = [(cx + r * math.cos(a0 + span * i / n), cy + r * math.sin(a0 + span * i / n)) for i in range(n + 1)]
                 geoms.append(LineString(pts))
     return geoms, (STRtree(geoms) if geoms else None)
 
 
-def estimate_dim_text_rect(dim: Any, S: float, text_h: float) -> Rect2D:
-    """Compute conservative AABB for a PlannedDimension's text label."""
-    tp = getattr(dim, "text_pos", (0.0, 0.0))
-    tx, ty = float(tp[0]), float(tp[1])
-    clean = re.sub(r"\\[^;]+;|[{}]", "", str(getattr(dim, "text", "") or "")).strip() or "00"
-    w = max(text_h * 0.7, sum(text_h * (0.95 if ord(ch) > 127 else 0.62) for ch in clean))
+def _label_rect(text: str, position: Tuple[float, float], text_h: float, width_factor: float, vertical: bool) -> Rect2D:
+    from dxf.auto_dimension import estimate_gb_text_width
+
+    clean = re.sub(r"\\[^;]+;|[{}]", "", str(text or "")).strip() or "00"
+    # The planned text and compatibility DXF text use the same height,
+    # width factor, diameter/angle glyph normalization and center anchor.
+    w = max(text_h * 0.7, estimate_gb_text_width(clean, text_h, width_factor) * 1.2)
     h = text_h * 1.05
-    if getattr(dim, "kind", "") == "LINEAR_V":
-        bw, bh = h, w
-    else:
-        bw, bh = w, h
+    bw, bh = (h, w) if vertical else (w, h)
+    tx, ty = map(float, position)
     return (tx - 0.52 * bw, ty - 0.52 * bh, tx + 0.52 * bw, ty + 0.52 * bh)
+
+
+def _label_rects(dim: Any, text_h: float, width_factor: float = 0.8) -> list[Rect2D]:
+    vertical = getattr(dim, "kind", "") == "LINEAR_V"
+    out = [_label_rect(dim.text, dim.text_pos, text_h, width_factor, vertical)]
+    if getattr(dim, "sub_text", ""):
+        out.append(_label_rect(dim.sub_text, dim.sub_text_pos, text_h, width_factor, False))
+    return out
+
+
+def estimate_dim_text_rect(dim: Any, S: float, text_h: float, width_factor: float = 0.8) -> Rect2D:
+    """Conservative union of the main and auxiliary text; never lose hole-depth note."""
+    rects = _label_rects(dim, text_h, width_factor)
+    return (min(r[0] for r in rects), min(r[1] for r in rects),
+            max(r[2] for r in rects), max(r[3] for r in rects))
 
 
 def rect_hits_visible(rect: Rect2D, geoms: List[LineString], tree: Optional[STRtree], pad: float = 0.0) -> bool:
@@ -107,197 +126,181 @@ def enforce_zero_occlusion(
     forbidden_zones: Sequence[Rect2D],
     S: float,
     text_h: float,
+    *,
+    width_factor: float = 0.8,
+    keep_in_frame: bool = True,
+    locked_blocks: Sequence[str] = (),
 ) -> int:
-    """
-    Final deterministic geometry-aware de-occlusion pass.
-    Relocates any dimension or leader text whose AABB intersects visible model contours
-    or collides with another annotation text box. Returns count of relocated items.
+    """Relocate conflicting automatic labels only when a verified position exists.
+
+    Dimension definition points, measured values, label content, and manual
+    annotations are invariant. Prefer the existing chain lane; only offer a
+    different lane when a same-lane label cannot fit. Failed relocation
+    keeps the original dimension rather than silently deleting it.
     """
     if not planned or not placed_views:
         return 0
-
-    geoms, tree = build_visible_geometry_index(placed_views)
-    if tree is None:
-        return 0
-
-    text_rects: List[Rect2D] = [estimate_dim_text_rect(d, S, text_h) for d in planned]
+    geoms, tree = build_visible_geometry_index(placed_views, sagitta=max(1e-5, 0.05 * S))
+    labels = [_label_rects(d, text_h, width_factor) for d in planned]
+    geom_pad, text_pad = 0.65 * S, 0.9 * S
     relocated = 0
-    geom_pad = 0.65 * S
-    text_pad = 0.9 * S
-    frame_margin = 1.8 * S
+    locked = set(locked_blocks)
+    leaders = ("RADIUS_LEADER", "DIAMETER_LEADER", "CHAMFER_LEADER", "DATUM_SYMBOL")
+
+    def clears(d: Any, i: int, own_rects: list[Rect2D], shelf: bool = False) -> bool:
+        others = [r for j, group in enumerate(labels) if j != i for r in group]
+        for rect in own_rects:
+            if keep_in_frame and not _rect_inside(rect, safe_frame_rect, margin=1.0 * S):
+                return False
+            if _rect_overlaps_any(rect, forbidden_zones, pad=1.2 * S):
+                return False
+            if _rect_overlaps_any(rect, others, pad=text_pad * 0.5):
+                return False
+            if rect_hits_visible(rect, geoms, tree, pad=geom_pad):
+                return False
+        if len(own_rects) > 1 and _rect_overlaps_any(own_rects[0], own_rects[1:]):
+            return False
+        if shelf:
+            kx, ky = d.leader_knee
+            sx, sy = d.shelf_end
+            shelf_box = (min(kx, sx) - 0.2 * S, min(ky, sy) - 0.2 * S,
+                         max(kx, sx) + 0.2 * S, max(ky, sy) + 0.2 * S)
+            if keep_in_frame and not _rect_inside(shelf_box, safe_frame_rect, margin=1.0 * S):
+                return False
+            if _rect_overlaps_any(shelf_box, forbidden_zones, pad=0.65 * S):
+                return False
+            if _rect_overlaps_any(shelf_box, others, pad=0.35 * S):
+                return False
+            if rect_hits_visible(shelf_box, geoms, tree, pad=0.25 * S):
+                return False
+        return True
+
+    def leader_candidates(dim: Any, pv: Any):
+        tip_x, tip_y = map(float, dim.arrow_tip)
+        kx, ky = map(float, dim.leader_knee)
+        sx = float(dim.shelf_end[0])
+        center = getattr(dim, "center_point", (0., 0.))
+        old_dx, old_dy = kx - tip_x, ky - tip_y
+        angle_old = math.atan2(old_dy, old_dx)
+        arm_old = math.hypot(old_dx, old_dy)
+        outward_x, outward_y = old_dx, old_dy
+        if dim.kind in ("RADIUS_LEADER","DIAMETER_LEADER"):
+            rx, ry = tip_x - float(center[0]), tip_y - float(center[1])
+            if math.hypot(rx, ry) > 1e-8:
+                outward_x, outward_y = rx, ry
+        rad = math.hypot(outward_x, outward_y) or 1.0
+        outward_x /= rad
+        outward_y /= rad
+        primary_dir = 1 if sx >= kx else -1
+        # Accommodate an edited/long label as well as the original shelf.
+        olen = abs(sx - kx)
+        widths = [r[2]-r[0] for r in _label_rects(dim, text_h, width_factor)]
+        shelf_len = max(8.0 * S, olen, max(widths) + 3.0 * S)
+        main_off = float(dim.text_pos[1]) - ky
+        sub_off = float(dim.sub_text_pos[1]) - ky if dim.sub_text else 0.0
+        angles = [angle_old]
+        angles.extend(angle_old+math.radians(x) for x in (15,-15,30,-30,45,-45,60,-60,75,-75,90,-90))
+        angles.extend(math.radians(x) for x in (-135,-120,-60,-45,45,60,120,135,0,90,180,270))
+        angles = list(dict.fromkeys(round(a % (2*math.pi), 9) for a in angles))
+        options = []
+        for a in angles:
+            ux, uy = math.cos(a), math.sin(a)
+            # Never fold a radius/diameter leader backwards into its feature.
+            if dim.kind in ("RADIUS_LEADER","DIAMETER_LEADER") and ux*outward_x + uy*outward_y < 0.15:
+                continue
+            edges = [(pv.max_x-tip_x)/ux if ux > 1e-8 else (pv.min_x-tip_x)/ux if ux < -1e-8 else math.inf,
+                     (pv.max_y-tip_y)/uy if uy > 1e-8 else (pv.min_y-tip_y)/uy if uy < -1e-8 else math.inf]
+            edge = max(0., min(edges))
+            for arm in (arm_old, max(arm_old, edge + 6.5*S), edge + 6.5*S,
+                        edge + 11.5*S, edge + 17.5*S, edge + 24*S, edge + 32*S):
+                if arm <= 0:
+                    continue
+                nx, ny = tip_x + arm*ux, tip_y + arm*uy
+                for direction in (primary_dir, -primary_dir):
+                    if abs(ux) > 0.15 and direction*ux < 0:
+                        continue
+                    new = copy(dim)
+                    ex = nx + direction*shelf_len
+                    mid = 0.5*(nx+ex)
+                    new.leader_knee, new.shelf_end = (nx,ny), (ex,ny)
+                    new.text_pos = (mid,ny+main_off)
+                    if new.sub_text:
+                        new.sub_text_pos = (mid,ny+sub_off)
+                    # Slanted leader from the anchored feature may cross its
+                    # own part, but never draw across a neighbouring view.
+                    arm_line = LineString([(tip_x,tip_y),(nx,ny)])
+                    if any(arm_line.intersects(sbox(*zone)) for zone in forbidden_zones):
+                        continue
+                    if any(other is not pv and arm_line.intersects(sbox(*other.bbox_sheet))
+                           for other in placed_views.values()):
+                        continue
+                    score = math.hypot(mid-dim.text_pos[0], ny+main_off-dim.text_pos[1])
+                    score += 0.08*max(0., arm-arm_old)
+                    options.append((score,new))
+        for _, candidate in sorted(options, key=lambda p: p[0]):
+            yield candidate
+
+    def linear_candidates(dim: Any, pv: Any):
+        h = dim.kind == "LINEAR_H"
+        tx, ty = map(float, dim.text_pos)
+        dl = float(dim.dim_line_coord)
+        # u denotes the direction along the dimension line; v is the
+        # perpendicular lane position. Preserve the definition endpoints.
+        u, v = (tx,ty) if h else (ty,tx)
+        ua, ub = sorted((dim.x1,dim.x2) if h else (dim.y1,dim.y2))
+        vlo, vhi = (pv.min_y,pv.max_y) if h else (pv.min_x,pv.max_x)
+        side = 1 if dl >= (vlo+vhi)*0.5 else -1
+        off = v-dl
+        offsets = [0., 4*S,-4*S,8*S,-8*S,14*S,-14*S,20*S,-20*S]
+        w = max(r[2]-r[0] if h else r[3]-r[1] for r in _label_rects(dim,text_h,width_factor))
+        us = [u+x for x in offsets] + [(ua+ub)*0.5,ua-0.6*w,ub+0.6*w]
+        # First preserve the existing lane, then nearest valid parallel
+        # alternatives outside the view. Text is always tied to that lane.
+        lanes = [dl]
+        lanes += [dl+side*k*S for k in (3.,6.,10.,15.,21.)]
+        edge = vhi if side>0 else vlo
+        opposite = vlo if side>0 else vhi
+        lanes += [edge+side*k*S for k in (6.,11.,17.,24.,31.)]
+        lanes += [opposite-side*k*S for k in (6.,11.,17.,24.)]
+        possible = []
+        for lane in dict.fromkeys(lanes):
+            for upos in dict.fromkeys(us):
+                if abs(upos-u)<1e-9 and abs(lane-dl)<1e-9:
+                    continue
+                new = copy(dim); new.dim_line_coord = lane
+                new.text_pos = (upos,lane+off) if h else (lane+off,upos)
+                # Retain the dimension line itself inside the safe frame and
+                # avoid the title/BOM regions for changed lanes as well.
+                u0, u1 = min(ua,upos-w/2), max(ub,upos+w/2)
+                line_box = ((u0,lane-0.2*S,u1,lane+0.2*S) if h
+                            else (lane-0.2*S,u0,lane+0.2*S,u1))
+                if keep_in_frame and not _rect_inside(line_box,safe_frame_rect):
+                    continue
+                if _rect_overlaps_any(line_box,forbidden_zones,pad=0.5*S):
+                    continue
+                change_lane = abs(lane-dl)>1e-9
+                score = (10_000*S if change_lane else 0.) + abs(upos-u) + 1.5*abs(lane-dl)
+                possible.append((score,new))
+        for _, candidate in sorted(possible,key=lambda p:p[0]):
+            yield candidate
 
     for i, dim in enumerate(planned):
-        kind = str(getattr(dim, "kind", "") or "")
-        if kind not in ("LINEAR_H", "LINEAR_V", "RADIUS_LEADER", "DIAMETER_LEADER", "CHAMFER_LEADER"):
+        kind = str(dim.kind)
+        if dim.block_name in locked or kind not in (*leaders,"LINEAR_H","LINEAR_V"):
             continue
-
-        cur_rect = text_rects[i]
-        hits_v = rect_hits_visible(cur_rect, geoms, tree, pad=geom_pad)
-        hits_t = _rect_overlaps_any(cur_rect, text_rects, skip_idx=i, pad=text_pad * 0.5)
-        if not hits_v and not hits_t:
-            continue
-
-        pv = placed_views.get(getattr(dim, "view_name", ""))
+        pv = placed_views.get(dim.view_name)
         if pv is None:
             continue
-
-        # Strategy 1: Relocate RADIUS / DIAMETER / CHAMFER leaders cleanly outside view bbox
-        if kind in ("RADIUS_LEADER", "DIAMETER_LEADER", "CHAMFER_LEADER"):
-            tip_x, tip_y = float(dim.arrow_tip[0]), float(dim.arrow_tip[1])
-            shelf_len = max(8.0 * S, abs(float(dim.shelf_end[0]) - float(dim.leader_knee[0])))
-            dy_txt = float(dim.text_pos[1]) - float(dim.leader_knee[1])
-            sub_dy = (float(dim.sub_text_pos[1]) - float(dim.leader_knee[1])) if getattr(dim, "sub_text", "") else 0.0
-
-            best_move = None
-            angles = (-135.0, -120.0, -60.0, -45.0, 45.0, 60.0, 120.0, 135.0, -155.0, -25.0, 25.0, 155.0, 90.0, -90.0, 0.0, 180.0)
-            for extra_off in (6.5 * S, 11.5 * S, 17.5 * S, 24.0 * S):
-                for ang_deg in angles:
-                    rad = math.radians(ang_deg)
-                    ux, uy = math.cos(rad), math.sin(rad)
-                    tx_e = ((pv.max_x - tip_x) / ux) if ux > 1e-6 else ((pv.min_x - tip_x) / ux if ux < -1e-6 else 1e9)
-                    ty_e = ((pv.max_y - tip_y) / uy) if uy > 1e-6 else ((pv.min_y - tip_y) / uy if uy < -1e-6 else 1e9)
-                    edge_d = max(0.0, min(tx_e, ty_e))
-                    arm = edge_d + extra_off
-                    kx = tip_x + arm * ux
-                    ky = tip_y + arm * uy
-                    direction = -1 if ux < 0 else 1
-                    sx = kx + direction * shelf_len
-                    tx = 0.5 * (kx + sx)
-                    ty = ky + dy_txt
-
-                    # Build candidate text rect
-                    orig_tp = dim.text_pos
-                    dim.text_pos = (tx, ty)
-                    cand_r = estimate_dim_text_rect(dim, S, text_h)
-                    dim.text_pos = orig_tp
-
-                    if not _rect_inside(cand_r, safe_frame_rect, margin=frame_margin):
-                        continue
-                    if _rect_overlaps_any(cand_r, forbidden_zones, pad=1.5 * S):
-                        continue
-                    if _rect_overlaps_any(cand_r, text_rects, skip_idx=i, pad=text_pad):
-                        continue
-                    if rect_hits_visible(cand_r, geoms, tree, pad=geom_pad):
-                        continue
-                    best_move = (kx, ky, sx, ky, tx, ty, cand_r)
-                    break
-                if best_move is not None:
-                    break
-
-            if best_move is not None:
-                kx, ky, sx, sy, tx, ty, cand_r = best_move
-                dim.leader_knee = (kx, ky)
-                dim.shelf_end = (sx, sy)
-                dim.text_pos = (tx, ty)
-                if getattr(dim, "sub_text", ""):
-                    dim.sub_text_pos = (tx, ky + sub_dy)
-                text_rects[i] = cand_r
+        is_leader = kind in leaders
+        if clears(dim,i,labels[i],shelf=is_leader):
+            continue
+        candidates = leader_candidates(dim,pv) if is_leader else linear_candidates(dim,pv)
+        for cand in candidates:
+            rects = _label_rects(cand,text_h,width_factor)
+            if clears(cand,i,rects,shelf=is_leader):
+                for attr in ("text_pos","sub_text_pos","leader_knee","shelf_end","dim_line_coord"):
+                    setattr(dim,attr,getattr(cand,attr))
+                labels[i] = rects
                 relocated += 1
-
-        # Strategy 2: Relocate LINEAR_H / LINEAR_V dimension line outward (or shift text outside extension lines)
-        elif kind == "LINEAR_H":
-            tx, ty = float(dim.text_pos[0]), float(dim.text_pos[1])
-            vcy = 0.5 * (pv.min_y + pv.max_y)
-            out_dir = 1.0 if ty >= vcy else -1.0
-            base_dl = float(getattr(dim, "dim_line_coord", ty))
-            txt_off = ty - base_dl
-            found = None
-            # Try shifting dim line outward, then opposite side, then horizontal text kick-out
-            # Include view-exterior target dim lines so interior linear dims escape large views cleanly
-            ext_targets = [
-                pv.max_y + 7.5 * S, pv.max_y + 13.0 * S, pv.max_y + 19.0 * S,
-                pv.min_y - 7.5 * S, pv.min_y - 13.0 * S, pv.min_y - 19.0 * S,
-            ]
-            y_targets = [base_dl + out_dir * k * S for k in (5.0, 10.0, 16.0)] + ext_targets + [base_dl - out_dir * k * S for k in (5.0, 10.0)]
-            for new_dl in y_targets:
-                new_ty = new_dl + txt_off
-                orig_tp = dim.text_pos
-                dim.text_pos = (tx, new_ty)
-                cand_r = estimate_dim_text_rect(dim, S, text_h)
-                dim.text_pos = orig_tp
-                if not _rect_inside(cand_r, safe_frame_rect, margin=frame_margin):
-                    continue
-                if _rect_overlaps_any(cand_r, forbidden_zones, pad=1.2 * S):
-                    continue
-                if _rect_overlaps_any(cand_r, text_rects, skip_idx=i, pad=text_pad):
-                    continue
-                if rect_hits_visible(cand_r, geoms, tree, pad=geom_pad):
-                    continue
-                found = (tx, new_ty, new_dl, cand_r)
                 break
-            if found is None:
-                # Try kicking text horizontally outside extension lines at current or shifted dim line
-                for dx in (8.0 * S, -8.0 * S, 14.0 * S, -14.0 * S, 20.0 * S, -20.0 * S):
-                    orig_tp = dim.text_pos
-                    dim.text_pos = (tx + dx, ty)
-                    cand_r = estimate_dim_text_rect(dim, S, text_h)
-                    dim.text_pos = orig_tp
-                    if not _rect_inside(cand_r, safe_frame_rect, margin=frame_margin):
-                        continue
-                    if _rect_overlaps_any(cand_r, forbidden_zones, pad=1.2 * S):
-                        continue
-                    if _rect_overlaps_any(cand_r, text_rects, skip_idx=i, pad=text_pad):
-                        continue
-                    if rect_hits_visible(cand_r, geoms, tree, pad=geom_pad):
-                        continue
-                    found = (tx + dx, ty, base_dl, cand_r)
-                    break
-            if found is not None:
-                nx, ny, ndl, cand_r = found
-                dim.text_pos = (nx, ny)
-                dim.dim_line_coord = ndl
-                text_rects[i] = cand_r
-                relocated += 1
-
-        elif kind == "LINEAR_V":
-            tx, ty = float(dim.text_pos[0]), float(dim.text_pos[1])
-            vcx = 0.5 * (pv.min_x + pv.max_x)
-            out_dir = 1.0 if tx >= vcx else -1.0
-            base_dl = float(getattr(dim, "dim_line_coord", tx))
-            txt_off = tx - base_dl
-            found = None
-            ext_targets = [
-                pv.max_x + 7.5 * S, pv.max_x + 13.0 * S, pv.max_x + 19.0 * S,
-                pv.min_x - 7.5 * S, pv.min_x - 13.0 * S, pv.min_x - 19.0 * S,
-            ]
-            x_targets = [base_dl + out_dir * k * S for k in (5.0, 10.0, 16.0)] + ext_targets + [base_dl - out_dir * k * S for k in (5.0, 10.0)]
-            for new_dl in x_targets:
-                new_tx = new_dl + txt_off
-                orig_tp = dim.text_pos
-                dim.text_pos = (new_tx, ty)
-                cand_r = estimate_dim_text_rect(dim, S, text_h)
-                dim.text_pos = orig_tp
-                if not _rect_inside(cand_r, safe_frame_rect, margin=frame_margin):
-                    continue
-                if _rect_overlaps_any(cand_r, forbidden_zones, pad=1.2 * S):
-                    continue
-                if _rect_overlaps_any(cand_r, text_rects, skip_idx=i, pad=text_pad):
-                    continue
-                if rect_hits_visible(cand_r, geoms, tree, pad=geom_pad):
-                    continue
-                found = (new_tx, ty, new_dl, cand_r)
-                break
-            if found is None:
-                for dy in (8.0 * S, -8.0 * S, 14.0 * S, -14.0 * S, 20.0 * S, -20.0 * S):
-                    orig_tp = dim.text_pos
-                    dim.text_pos = (tx, ty + dy)
-                    cand_r = estimate_dim_text_rect(dim, S, text_h)
-                    dim.text_pos = orig_tp
-                    if not _rect_inside(cand_r, safe_frame_rect, margin=frame_margin):
-                        continue
-                    if _rect_overlaps_any(cand_r, forbidden_zones, pad=1.2 * S):
-                        continue
-                    if _rect_overlaps_any(cand_r, text_rects, skip_idx=i, pad=text_pad):
-                        continue
-                    if rect_hits_visible(cand_r, geoms, tree, pad=geom_pad):
-                        continue
-                    found = (tx, ty + dy, base_dl, cand_r)
-                    break
-            if found is not None:
-                nx, ny, ndl, cand_r = found
-                dim.text_pos = (nx, ny)
-                dim.dim_line_coord = ndl
-                text_rects[i] = cand_r
-                relocated += 1
-
     return relocated

@@ -288,12 +288,18 @@ def _parsed_step_for_solid(
     }
 
 
-def compute_exact_bbox_pyocc(shape: Any) -> Tuple[float, float, float, float, float, float]:
-    """Compute B-Rep bounding box via fast BRepBndLib.Add (avoids slow per-NURBS AddOptimal)."""
+def compute_exact_bbox_pyocc(shape: Any, *, optimal: bool = False) -> Tuple[float, float, float, float, float, float]:
+    """Compute BRep bounds. Main drawing extents use tight geometry; inner
+    component indexing uses the conservative fast envelope for performance."""
     with occ_locked():
         bbox = Bnd_Box()
-        BRepBndLib.Add_s(shape, bbox)
+        if optimal:
+            BRepBndLib.AddOptimal_s(shape, bbox, False, False)
+        else:
+            BRepBndLib.Add_s(shape, bbox)
         if bbox.IsVoid():
+            if optimal:
+                raise ValueError("STEP main model has no geometric bounds; cannot produce a valid drawing.")
             return (0.0, 0.0, 0.0, 100.0, 100.0, 100.0)
         cmin, cmax = bbox.CornerMin(), bbox.CornerMax()
         return (
@@ -493,7 +499,7 @@ def _build_model_from_occ(
         solids = [occ_main]
 
     names = _extract_solid_names(step_text)
-    main_bbox = compute_exact_bbox_pyocc(occ_main)
+    main_bbox = compute_exact_bbox_pyocc(occ_main, optimal=True)
     # Only run pure-Python regex STEP parsing for built-in generated samples (or tiny non-cylindrical files);
     # real external CAD STEP files already have complete native OpenCASCADE B-Rep geometry.
     is_builtin_sample = ("STEP AP214 Generator" in step_text[:1200]) or ("'step2dxf'" in step_text[:1200])

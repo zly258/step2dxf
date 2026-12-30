@@ -173,7 +173,9 @@ class TestAssemblyAndPerformance(unittest.TestCase):
         self.assertEqual(len(res.part_drawings), 0)
         dim_texts = {d["text"] for d in res.dimension_blocks}
         self.assertIn("%%c36", dim_texts)
-        self.assertIn("4×%%c12", dim_texts)
+        # The four source holes are equally spaced at (24/96,24/96),
+        # so the verified pitch-circle qualifier is a legitimate addition.
+        self.assertTrue(any(t in ("4×%%c12", "4×%%c12 均布", "4×%%c12 EQS") for t in dim_texts))
 
     def test_true_3d_isometric_hlr_eliminates_wireframe_back_edges(self) -> None:
         """Verify that the `ISO` view performs true 3D HLR (zero hidden lines, and back-occluded box edges are removed)."""

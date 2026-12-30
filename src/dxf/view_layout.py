@@ -40,6 +40,14 @@ PAPER_DIMENSIONS_MAP: Dict[str, Tuple[float, float, float, float]] = {
 }
 
 CANDIDATE_SCALES_LADDER: List[Tuple[str, float]] = [
+    ("200:1", 0.005),
+    ("100:1", 0.01),
+    ("50:1", 0.02),
+    ("20:1", 0.05),
+    ("10:1", 0.1),
+    ("5:1", 0.2),
+    ("4:1", 0.25),
+    ("2:1", 0.5),
     ("1:1", 1.0),
     ("1:2", 2.0),
     ("1:3", 3.0),
@@ -109,9 +117,9 @@ def recommend_paper_format_by_complexity(
                 if _rnf > 0 and _rdf > 0:
                     eff_s_for_rec = _rdf / _rnf
             except Exception:
-                eff_s_for_rec = max(0.05, float(getattr(config, "dimscale", 1.0) or 1.0))
+                eff_s_for_rec = max(0.005, float(getattr(config, "dimscale", 1.0) or 1.0))
         else:
-            eff_s_for_rec = max(0.05, float(getattr(config, "dimscale", 1.0) or 1.0))
+            eff_s_for_rec = max(0.005, float(getattr(config, "dimscale", 1.0) or 1.0))
 
     span_w = (
         v_front.width
@@ -274,17 +282,18 @@ def compute_sheet_forbidden_zones(
     ix1 = sheet_w - mc
     iy0 = mc
 
-    tb_w = min(180.0 * S, ix1 - ix0)
-    tb_h = 36.0 * S
-    tb_x0 = ix1 - tb_w
-
-    bom_h = (16.0 + bom_row_count * 7.2) * S if (config.enable_bom_table and bom_row_count > 0) else 0.0
+    tb_def = tpl_meta.parsed_blocks.get("TITLE_BLOCK")
+    tb_w = min((tb_def.width if tb_def else 180.0)*S, ix1-ix0)
+    tb_h = (tb_def.height if tb_def and tb_def.height>=24.0 else 36.0)*S
+    tb_x0 = ix1-tb_w
+    iy1 = tpl_meta.paper_height_mm*S_paper-mc
+    from dxf.title_bom_block import plan_bom_columns
+    plan,_ = plan_bom_columns(bom_row_count if config.enable_bom_table else 0, ix0, iy0, ix1, iy1, tb_w,tb_h,S)
+    primary_top=plan[0][2][3] if plan else iy0+tb_h
+    bom_h = primary_top-iy0-tb_h
     notes = [n.strip() for n in config.technical_requirements if n.strip()] if config.enable_tech_reqs else []
-
-    # 标题栏 + 明细表（BOM）禁排区
-    zones: List[Tuple[float, float, float, float]] = [
-        (round(tb_x0, 2), round(iy0, 2), round(ix1, 2), round(iy0 + tb_h + bom_h, 2))
-    ]
+    zones=[(tb_x0,iy0,ix1,primary_top)]
+    zones.extend(bounds for _,_,bounds in plan[1:])
     # 技术要求禁排区：按文字实际内容宽度动态计算，不再固定占用整条标题栏宽度
     if notes:
         from dxf.title_bom_block import compute_tech_reqs_box_size
@@ -297,7 +306,7 @@ def compute_sheet_forbidden_zones(
         else:
             tr_x0 = max(ix0 + 4.0 * S, min(tb_x0 + 4.0 * S, ix1 - tech_w - 2.0 * S))
             tr_y0 = iy0 + tb_h + bom_h
-            tr_y1 = tr_y0 + tech_h
+            tr_y1 = tr_y0 + tech_h + 7.5*S
         zones.append((round(tr_x0, 2), round(tr_y0, 2), round(min(ix1, tr_x0 + tech_w), 2), round(tr_y1, 2)))
     if config.enable_revision_table:
         rev_w = 76.0 * S
@@ -444,16 +453,14 @@ def _compute_demand_and_choose_scale_on_format(
 
     chosen_label = "1:1"
     chosen_S = 1.0
-    # Support GB/T 14690 enlargement scales (10:1, 5:1, 4:1, 2:1) for micro precision parts
-    if bom_row_count <= 1 and s_raw_needed > 0.0 and s_raw_needed <= 0.48:
-        if s_raw_needed <= 0.095:
-            chosen_label, chosen_S = "10:1", 0.1
-        elif s_raw_needed <= 0.195:
-            chosen_label, chosen_S = "5:1", 0.2
-        elif s_raw_needed <= 0.245:
-            chosen_label, chosen_S = "4:1", 0.25
-        else:
-            chosen_label, chosen_S = "2:1", 0.5
+    # Enlarge genuine submillimetre models sufficiently to be readable.
+    # The chosen scale changes the frame/annotation paper factor only;
+    # source drawing coordinates and measured millimetres remain 1:1.
+    if bom_row_count <= 1 and 0.0 < s_raw_needed <= 0.48:
+        for lbl,s_val in CANDIDATE_SCALES_LADDER:
+            if s_val >= s_raw_needed * 1.02:
+                chosen_label, chosen_S = lbl, s_val
+                break
     else:
         for lbl, s_val in CANDIDATE_SCALES_LADDER:
             if s_val >= s_min_needed * 0.99:
@@ -537,7 +544,7 @@ def layout_orthographic_views(
     auto_scale_enabled = bool((config.auto_view_scale or config.auto_dimscale) and not has_manual_view_pos)
     chosen_fmt = "CUSTOM" if is_custom_paper else cur_fmt
     chosen_label = str(config.scale_label or "1:1").strip()
-    chosen_S = max(0.05, float(config.dimscale or 1.0))
+    chosen_S = max(0.005, float(config.dimscale or 1.0))
     if not auto_scale_enabled and ":" in chosen_label:
         try:
             _n_s, _d_s = chosen_label.replace("：", ":").split(":", 1)
@@ -576,9 +583,9 @@ def layout_orthographic_views(
     else:
         scale_map = dict(STANDARD_FRAME_SCALES) if isinstance(STANDARD_FRAME_SCALES, list) else STANDARD_FRAME_SCALES
         if config.scale_label in scale_map:
-            chosen_S = max(0.05, float(scale_map[config.scale_label]))
+            chosen_S = max(0.005, float(scale_map[config.scale_label]))
         else:
-            chosen_S = max(0.05, float(chosen_S))
+            chosen_S = max(0.005, float(chosen_S))
         chosen_label = config.scale_label
 
     if allow_paper_upgrade_init and chosen_fmt != cur_fmt:
@@ -927,7 +934,7 @@ def layout_orthographic_views(
 
         placed_views: Dict[ViewName, PlacedView2D] = {}
         occupied_rects: List[Tuple[float, float, float, float]] = list(forbidden)
-        any_unresolved_collision = False
+        any_unresolved_collision = any(z[3] > iy1 for z in forbidden)
 
         ordered_vns = [vn for vn in ("FRONT", "TOP", "LEFT", "RIGHT", "BOTTOM", "SECTION_AA", "DETAIL_B", "ISO") if vn in raw_views]
         for vn in raw_views:

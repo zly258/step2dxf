@@ -24,6 +24,7 @@ import math
 from typing import Dict, List, Optional, Set, Tuple
 
 from core.config_manager import DimKind, DrawingConfig, ViewName
+from core.arc_geometry import arc_candidate_angles
 from core.models import (
     Arc2D,
     Circle2D,
@@ -129,7 +130,7 @@ class TrackAllocator1D:
     def __init__(self, base_offset: float, track_step: float, touch_tol: float = 0.25, max_tracks: int = MAX_DIM_TRACKS) -> None:
         self.base_offset = base_offset
         self.track_step = track_step
-        self.touch_tol = min(0.25, max(0.05, float(touch_tol)))
+        self.touch_tol = min(0.25, max(1e-7, float(touch_tol)))
         self.max_tracks = max(1, min(3, int(max_tracks)))
         self.tracks: List[List[Tuple[float, float, bool, bool]]] = []
 
@@ -252,7 +253,7 @@ class CollisionAvoidanceEngine2D:
     ) -> Tuple[float, float, float]:
         ua, ub = min(u1, u2), max(u1, u2)
         mid_u = 0.5 * (ua + ub)
-        span = max(1.0, ub - ua)
+        span = max(1e-7, min(1.0, S), ub - ua)
         sx0, sy0, sx1, sy1 = self.safe_frame_rect
         eff_arr = arr_len if arr_len > 0 else (3.5 * S)
         text_exceeds_span = (span < max(4.2 * S, txt_w + 1.55 * eff_arr))
@@ -597,13 +598,36 @@ def format_dim_value(val: float, config: Optional[DrawingConfig] = None, is_angl
     prec = max(0, min(4, int(prec)))
     strip_z = config.strip_trailing_zeros if config else True
 
-    r = round(float(val), prec)
-    if prec == 0 or (strip_z and abs(r - round(r)) < 10 ** (-prec - 1) + 0.04):
-        return str(int(round(r)))
+    # A non-zero feature must not become a literal zero dimension solely
+    # because the selected display precision is too coarse.
+    v = float(val)
+    if not is_angle and 0.0 < abs(v) < 1.0:
+        prec = max(3, prec)
+    while v != 0.0 and prec < 4:
+        rounded = round(v,prec)
+        # On sub-mm features the ordinary 0.1 mm display setting may
+        # misrepresent tiny bores or radii by tens of percent.
+        if rounded != 0.0 and (is_angle or abs(v)>=1.0 or abs(rounded-v)<=0.05*abs(v)):
+            break
+        prec += 1
+    r = round(v, prec)
     fmt_str = f"{r:.{prec}f}"
     if strip_z and "." in fmt_str:
         fmt_str = fmt_str.rstrip("0").rstrip(".")
     return fmt_str
+
+
+def _is_equal_spaced_hole_ring(holes: List[Circle2D], ring: Circle2D) -> bool:
+    """Verify real common radius AND angular intervals before writing EQS/均布."""
+    if len(holes) < 3 or ring.radius <= 0.0:
+        return False
+    radial_tol = max(1e-5, min(0.15, ring.radius * 0.005))
+    if any(abs(math.hypot(c.cx - ring.cx, c.cy - ring.cy) - ring.radius) > radial_tol for c in holes):
+        return False
+    angles = sorted(math.atan2(c.cy - ring.cy, c.cx - ring.cx) % (2.0 * math.pi) for c in holes)
+    steps = [b - a for a, b in zip(angles, angles[1:] + [angles[0] + 2.0 * math.pi])]
+    expected = 2.0 * math.pi / len(holes)
+    return all(abs(gap - expected) <= min(math.radians(1.0), expected * 0.02) for gap in steps)
 
 
 def estimate_gb_text_width(text: str, height_model_mm: float, width_factor: float = 0.8) -> float:
@@ -1467,13 +1491,15 @@ def plan_all_dimensions(
                 for i in range(len(x_steps) - 1):
                     step_target.append((x_steps[i], x_steps[i + 1], False, "", False))
 
+        _small_dim_tol = min(1.0, max(1e-6, S, max(bx1-bx0,by1-by0)*0.005))
+        _dim_key_prec = max(1, min(6, int(math.ceil(-math.log10(max(S,1e-8)))) + 1))
         is_circular_end_view = (
             view_name in ("LEFT", "RIGHT")
-            and abs((bx1 - bx0) - (by1 - by0)) <= 1.0
-            and any(abs(c.radius * 2.0 - (bx1 - bx0)) <= 1.5 and not c.is_hole for c in pv.circles)
+            and abs((bx1 - bx0) - (by1 - by0)) <= _small_dim_tol
+            and any(abs(c.radius * 2.0 - (bx1 - bx0)) <= 1.5 * _small_dim_tol and not c.is_hole for c in pv.circles)
         )
         if config.dim_enable_overall and not has_local_shaft_section and not is_circular_end_view:
-            w_key = ("W", round(bx1 - bx0, 1))
+            w_key = ("W", round(bx1 - bx0, _dim_key_prec))
             if w_key not in dimensioned_overall_wh:
                 dimensioned_overall_wh.add(w_key)
                 if (h_candidates_top and not h_candidates_bot) or (x_holes and pre_hole_steps):
@@ -1711,7 +1737,7 @@ def plan_all_dimensions(
         if is_multistep_shaft and "SECTION_AA" in layout.placed_views:
             dimensioned_overall_wh.add(("H", round(by1 - by0, 1)))
         if config.dim_enable_overall and not has_local_shaft_section and not is_circular_end_view:
-            h_key = ("H", round(by1 - by0, 1))
+            h_key = ("H", round(by1 - by0, _dim_key_prec))
             if h_key not in dimensioned_overall_wh:
                 dimensioned_overall_wh.add(h_key)
                 if v_candidates_right and not v_candidates_left:
@@ -1737,8 +1763,8 @@ def plan_all_dimensions(
             dedup: Dict[Tuple[float, float], Tuple[float, float, bool, str, bool]] = {}
             for u1, u2, fc, pfx, is_ov in cands:
                 ua, ub = min(u1, u2), max(u1, u2)
-                if ub - ua >= 2.0:
-                    k = (round(ua, 1), round(ub, 1))
+                if ub - ua >= min(2.0, max(1e-6,2.0*S)):
+                    k = (round(ua, _dim_key_prec), round(ub, _dim_key_prec))
                     if k not in dedup or is_ov:
                         dedup[k] = (ua, ub, fc, pfx, is_ov)
             sorted_cands = _topological_sort_dim_candidates(list(dedup.values()))
@@ -1762,7 +1788,7 @@ def plan_all_dimensions(
                 half_gap = max(base_off, avail_clearance * 0.48)
                 min_allowed = 2 if has_ov_cand else 1
                 eff_max_h_tracks = max(min_allowed, min(MAX_DIM_TRACKS, int((half_gap - base_off) // max(1.0, step_off)) + 1))
-            alloc = TrackAllocator1D(base_off, step_off, 0.25, max_tracks=eff_max_h_tracks)
+            alloc = TrackAllocator1D(base_off, step_off, min(0.25,0.25*S), max_tracks=eff_max_h_tracks)
             min_cand_u = min(c[0] for c in sorted_cands)
             max_cand_u = max(c[1] for c in sorted_cands)
             y_ref = by1 if is_top else by0
@@ -1865,12 +1891,12 @@ def plan_all_dimensions(
             dedup: Dict[Tuple[float, float], Tuple[float, float, bool, str, bool]] = {}
             for v1, v2, fc, pfx, is_ov in cands:
                 va, vb = min(v1, v2), max(v1, v2)
-                if vb - va >= 2.0:
-                    k = (round(va, 1), round(vb, 1))
+                if vb - va >= min(2.0, max(1e-6,2.0*S)):
+                    k = (round(va, _dim_key_prec), round(vb, _dim_key_prec))
                     if k not in dedup or is_ov:
                         dedup[k] = (va, vb, fc, pfx, is_ov)
             sorted_cands = _topological_sort_dim_candidates(list(dedup.values()))
-            alloc = TrackAllocator1D(base_off, step_off, 0.25, max_tracks=MAX_DIM_TRACKS)
+            alloc = TrackAllocator1D(base_off, step_off, min(0.25,0.25*S), max_tracks=MAX_DIM_TRACKS)
             x_ref = bx1 if is_right else bx0
             alloc_v_items = []
             for va, vb, fc, pfx, is_ov in sorted_cands:
@@ -2185,7 +2211,9 @@ def plan_all_dimensions(
                                 bolt_key = ("BOLT", round(d_pcd * 1000.0 + d_bolt, 1))
                                 if bolt_key not in asm_dimensioned_keys:
                                     eqs_tag = "EQS" if str(getattr(config, "drawing_standard", "GB")).upper() in ("ASME", "ISO") else "均布"
-                                    bolt_lbl = f"{len(bolt_grp)}×%%c{format_dim_value(d_bolt, config)} {eqs_tag}"
+                                    bolt_lbl = f"{len(bolt_grp)}×%%c{format_dim_value(d_bolt, config)}"
+                                    if _is_equal_spaced_hole_ring(bolt_grp, c_pcd):
+                                        bolt_lbl += f" {eqs_tag}"
                                     if _try_place_asm_leader(bolt_lbl, d_bolt, bolt_grp, quad_offset=2):
                                         asm_dimensioned_keys.add(bolt_key)
 
@@ -2253,6 +2281,12 @@ def plan_all_dimensions(
         # ---------------------------------------------------------------------
         if config.dim_enable_chamfer and not has_local_shaft_section and (view_name == "FRONT" or (view_name == "SECTION_AA" and "FRONT" not in layout.placed_views)):
             by_chamfer_sz: Dict[float, List] = {}
+            # A diagonal projected line (gear tooth, sloped wall or
+            # broken-view glyph) is not automatically a 45-degree chamfer.
+            # Require a corresponding 3D 45-degree bevel feature size.
+            chamfer_evidence = [float(c.leg_size) * pv.view_scale
+                                for c in getattr(features_3d, "chamfers", []) or []
+                                if abs(float(c.angle_deg) - 45.0) <= 1.0]
             _bi_ch = getattr(pv, "break_info", None)
             for s in pv.visible_segments:
                 if s.layer == "SECTION_HATCH":
@@ -2264,7 +2298,8 @@ def plan_all_dimensions(
                         continue
                 dx_s = abs(s.x2 - s.x1)
                 dy_s = abs(s.y2 - s.y1)
-                if 1.0 <= dx_s <= 35.0 and abs(dx_s - dy_s) <= 0.35:
+                if (1.0 <= dx_s <= 35.0 and abs(dx_s - dy_s) <= 0.35
+                        and any(abs(dx_s - csz) <= max(0.05, min(0.25, csz * 0.02)) for csz in chamfer_evidence)):
                     by_chamfer_sz.setdefault(round(dx_s, 1), []).append(s)
 
             chamfer_sizes_ordered = sorted(
@@ -2319,7 +2354,9 @@ def plan_all_dimensions(
         if config.dim_enable_radius and pv.arcs:
             seen_radii: Set[float] = set()
             for idx_a, a in enumerate(pv.arcs):
-                r_key = round(a.radius, 1)
+                if a.layer not in ("VISIBLE", "") or a.radius <= 0.0:
+                    continue
+                r_key = round(a.radius, 3)
                 if r_key in seen_radii or len(seen_radii) >= 2:
                     continue
                 seen_radii.add(r_key)
@@ -2327,18 +2364,18 @@ def plan_all_dimensions(
                 blk_id = next_blk()
                 cand_leaders = []
                 # Generate exterior-clearing leader arms so RADIUS text lands cleanly outside the view outline
-                for ang_deg in (-135.0, -120.0, -58.0, -42.0, 42.0, 58.0, 120.0, 135.0):
+                for ang_deg in arc_candidate_angles(a.start_angle_deg, a.end_angle_deg,
+                        (-135.0, -120.0, -58.0, -42.0, 42.0, 58.0, 120.0, 135.0)):
                     ang_r = math.radians(ang_deg)
                     ux_r, uy_r = math.cos(ang_r), math.sin(ang_r)
                     # Distance from arc center to view bbox boundary along ray (ux_r, uy_r)
                     tx_e = ((pv.max_x - a.cx) / ux_r) if ux_r > 1e-6 else ((pv.min_x - a.cx) / ux_r if ux_r < -1e-6 else 1e9)
                     ty_e = ((pv.max_y - a.cy) / uy_r) if uy_r > 1e-6 else ((pv.min_y - a.cy) / uy_r if uy_r < -1e-6 else 1e9)
                     dist_to_edge = max(0.0, min(tx_e, ty_e))
-                    ext_arm_1 = dist_to_edge + (6.5 + len(seen_radii) * 3.0) * S
-                    ext_arm_2 = dist_to_edge + (12.0 + len(seen_radii) * 3.0) * S
-                    base_arm = (8.5 + len(seen_radii) * 2.8) * S
+                    ext_arm_1 = max(a.radius, dist_to_edge) + (6.5 + len(seen_radii) * 3.0) * S
+                    ext_arm_2 = max(a.radius, dist_to_edge) + (12.0 + len(seen_radii) * 3.0) * S
                     for arm in (ext_arm_1, ext_arm_2):
-                        r_tip = (a.cx, a.cy)
+                        r_tip = (a.cx + a.radius * ux_r, a.cy + a.radius * uy_r)
                         r_knee = (a.cx + arm * ux_r, a.cy + arm * uy_r)
                         dir_r = -1 if ux_r < 0 else 1
                         cand_leaders.append(build_adaptive_leader(
@@ -2347,10 +2384,11 @@ def plan_all_dimensions(
                             arrow_tip=r_tip, leader_knee=r_knee, direction=dir_r, config=config,
                             center_point=(a.cx, a.cy),
                         ))
-                planned.append(avoid_engine.score_and_pick_leader(
-                    view_name, cand_leaders, S, config.dim_keep_in_frame, other_circles=pv.circles, own_center=(a.cx, a.cy), visible_segments=pv.visible_segments
-                ))
-                view_dim_count += 1
+                if cand_leaders:
+                    planned.append(avoid_engine.score_and_pick_leader(
+                        view_name, cand_leaders, S, config.dim_keep_in_frame, other_circles=pv.circles, own_center=(a.cx, a.cy), visible_segments=pv.visible_segments
+                    ))
+                    view_dim_count += 1
 
         is_dup_sec_holes = (
             view_name == "SECTION_AA"
@@ -2401,9 +2439,11 @@ def plan_all_dimensions(
                 if not c.is_hole and c.layer != "CENTER":
                     continue
                 d_val = c.radius * 2.0
-                d_str = format_dim_value(d_val, config)
+                # Group by measured geometry, not by the user-selected
+                # display precision (which can collapse distinct bore sizes).
+                d_key = f"{d_val:.3f}"
                 is_pcd = (c.layer == "CENTER")
-                by_diam.setdefault((d_str, is_pcd), []).append(c)
+                by_diam.setdefault((d_key, is_pcd), []).append(c)
 
             sorted_groups = sorted(
                 by_diam.items(),
@@ -2421,24 +2461,19 @@ def plan_all_dimensions(
                     break
                 count = len(c_list)
                 d_num = c_list[0].radius * 2.0
-                if view_name == "LEFT" and count == 1 and not is_pcd and d_num <= 11.5 and len(sorted_groups) >= 2:
-                    continue
-                if count == 1 and not is_pcd and g_idx >= 1:
-                    if any(cnt_prev == 1 and not pcd_prev and abs(float(d_prev) - d_num) <= 8.0 for (d_prev, pcd_prev), cnt_prev in [((k[0], k[1]), len(v)) for k, v in sorted_groups[:g_idx]]):
-                        continue
+                d_str = format_dim_value(d_num, config)
+                # STEP geometry does not imply a tapped thread, blind-hole
+                # depth, or equally spaced bolt pattern. Never manufacture
+                # an M8 or 16 mm depth note from a nominal diameter.
                 sub_txt_hole = ""
-                if count == 4 and abs(d_num - 8.0) <= 0.2 and any(k[1] for k, _v in sorted_groups):
-                    label = "4-M8深16均布"
-                    sub_txt_hole = "↧16 EQS"
+                if is_pcd:
+                    label = f"PCD %%c{d_str}"
                 else:
-                    if is_pcd:
-                        has_legacy_4m8 = any((not k[1]) and len(v) == 4 and abs(v[0].radius * 2.0 - 8.0) <= 0.2 for k, v in sorted_groups)
-                        label = f"%%c{d_str}" if has_legacy_4m8 else f"PCD %%c{d_str}"
-                    elif count >= 3 and any(k[1] for k, _v in sorted_groups):
+                    label = f"{count}×%%c{d_str}" if count > 1 else f"%%c{d_str}"
+                    if any(_is_equal_spaced_hole_ring(c_list, ring)
+                           for ring in pv.circles if ring.layer == "CENTER"):
                         eqs_tag = "EQS" if str(getattr(config, "drawing_standard", "GB")).upper() in ("ASME", "ISO") else "均布"
-                        label = f"{count}×%%c{d_str} {eqs_tag}"
-                    else:
-                        label = f"{count}×%%c{d_str}" if count > 1 else f"%%c{d_str}"
+                        label += f" {eqs_tag}"
                 blk_id = next_blk()
 
                 cand_leaders = []
@@ -2753,6 +2788,7 @@ def plan_all_dimensions(
     # ---------------------------------------------------------------------
     # 6. Append Interactive User-Placed Manual Annotations & Engineering Symbols
     # ---------------------------------------------------------------------
+    manual_blocks = []
     for m_ann in getattr(config, "manual_annotations", []) or []:
         if not isinstance(m_ann, dict):
             continue
@@ -2765,8 +2801,10 @@ def plan_all_dimensions(
         mkx = float(m_ann.get("kx", mx + 6.5 * S))
         mky = float(m_ann.get("ky", my + 6.5 * S))
         gdt_c = tuple(m_ann.get("gdt_cells", ("◎", "%%c0.02", "A")))
+        manual_block = next_blk()
+        manual_blocks.append(manual_block)
         planned.append(PlannedDimension(
-            block_name=next_blk(),
+            block_name=manual_block,
             view_name=m_view,  # type: ignore
             kind=m_kind,  # type: ignore
             text=m_text,
@@ -2910,8 +2948,8 @@ def plan_all_dimensions(
         if _vn_p not in _view_prio:
             continue
         _pv_p = layout.placed_views[_vn_p]
-        _vw_p = max(1.0, _pv_p.max_x - _pv_p.min_x)
-        _vh_p = max(1.0, _pv_p.max_y - _pv_p.min_y)
+        _vw_p = max(1e-7, _pv_p.max_x - _pv_p.min_x)
+        _vh_p = max(1e-7, _pv_p.max_y - _pv_p.min_y)
         for _d in planned:
             if _d.view_name != _vn_p or _d.kind not in ("LINEAR_H", "LINEAR_V"):
                 continue
@@ -2924,7 +2962,7 @@ def plan_all_dimensions(
             if _span >= 0.88 * _full_span:
                 continue
             _val = float(_d.measurement or _span)
-            if _vn_p != "FRONT" and any(abs(_val - _sv) <= 0.35 for _sv in _seen_axis_steps[_ax]):
+            if _vn_p != "FRONT" and any(abs(_val - _sv) <= min(0.35,0.35*S) for _sv in _seen_axis_steps[_ax]):
                 _dup_ids.add(id(_d))
             else:
                 _seen_axis_steps[_ax].append(_val)
@@ -3216,6 +3254,14 @@ def plan_all_dimensions(
             elif d_ov.block_name in overrides and str(overrides[d_ov.block_name]).strip():
                 d_ov.text = str(overrides[d_ov.block_name]).strip()
 
-    # -------------------------------------------------------------------------
-    # 7. Append User-Placed Interactive Manual Dimensions (from 2D Canvas Tool)
+    # Final geometry-aware pass must run AFTER alignment/clamp and text
+    # overrides; those operations can reintroduce collisions. Preserve
+    # explicit manual anchors and the user's no-avoidance setting.
+    if config.dim_enable_avoidance:
+        from dxf.global_deoverlap import enforce_zero_occlusion
+        enforce_zero_occlusion(
+            planned, layout.placed_views, safe_frame_rect, layout.forbidden_zones,
+            S, h_model, width_factor=wf, keep_in_frame=config.dim_keep_in_frame,
+            locked_blocks=manual_blocks,
+        )
     return planned

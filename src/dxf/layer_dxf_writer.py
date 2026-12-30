@@ -233,6 +233,7 @@ class GbDxfDocumentAdapter:
     def __init__(self, config: Optional[DrawingConfig] = None) -> None:
         self.config: DrawingConfig = config or DEFAULT_CONFIG
         self.entities: List[Dict[str, Any]] = []
+        self._projection_line_keys = set()
         self.dimension_blocks: List[Dict[str, Any]] = []
         self.block_defs: Dict[str, Dict[str, Any]] = {}
         self.block_inserts: List[Dict[str, Any]] = []
@@ -356,6 +357,17 @@ class GbDxfDocumentAdapter:
     ) -> Optional[Dict[str, Any]]:
         if math.hypot(x2 - x1, y2 - y1) <= 1e-4:
             return None
+        # Deduplicate only equal serialized endpoints in the same projection
+        # layer. Never merge visible/hidden semantics, annotations or blocks.
+        if emit_to_dxf and layer in ("VISIBLE", "HIDDEN", "CENTER"):
+            a=(round(float(x1),4),round(float(y1),4))
+            b=(round(float(x2),4),round(float(y2),4))
+            if a == b:
+                return None
+            key=(layer,min(a,b),max(a,b))
+            if key in self._projection_line_keys:
+                return None
+            self._projection_line_keys.add(key)
         ent = {
             "kind": "LINE",
             "layer": layer,
@@ -499,7 +511,7 @@ class GbDxfDocumentAdapter:
             "layer": layer,
             "dxfLayer": self._dxf_layer_name(layer),
             "position": {"x": round(float(x), 4), "y": round(float(y), 4)},
-            "height": round(h, 2),
+            "height": round(h, 6),
             "widthFactor": round(wf, 2),
             "rotationDeg": round(float(rotation_deg), 2),
             "text": clean_text,
@@ -795,11 +807,17 @@ class GbDxfDocumentAdapter:
             "rotationDeg": rot_deg,
             "text": raw_txt,
             "displayText": full_txt,
-            "measurement": round(float(dim.measurement), 2),
+            "measurement": round(float(dim.measurement), 6),
             "defPoint1": {"x": round(def_p1[0], 4), "y": round(def_p1[1], 4)},
             "defPoint2": {"x": round(def_p2[0], 4), "y": round(def_p2[1], 4)},
             "dimLinePoint": {"x": round(dim_line_pt[0], 4), "y": round(dim_line_pt[1], 4)},
             "textMidPoint": {"x": round(float(dim.text_pos[0]), 4), "y": round(float(dim.text_pos[1]), 4)},
+            "viewName": dim.view_name,
+            "primaryText": dim.text,
+            "subText": dim.sub_text,
+            "subTextMidPoint": {"x": round(float(dim.sub_text_pos[0]), 4), "y": round(float(dim.sub_text_pos[1]), 4)} if dim.sub_text else None,
+            "arrowTip": {"x": round(float(dim.arrow_tip[0]), 4), "y": round(float(dim.arrow_tip[1]), 4)},
+            "centerPoint": {"x": round(float(dim.center_point[0]), 4), "y": round(float(dim.center_point[1]), 4)},
             "entities": blk_ents,
         })
 
@@ -853,17 +871,30 @@ class GbDxfDocumentAdapter:
                         dimstyle=self.config.style_name,
                         dxfattribs={"layer": dxf_lyr},
                     )
-                    self.ezdxf_msp.add_mtext(
-                        full_txt,
-                        dxfattribs={
-                            "layer": dxf_lyr,
-                            "style": self.config.style_name,
-                            "char_height": round(float(self.config.text_height_mm) * self.config.paper_text_scale_factor() * self.config.effective_annot_scale(), 3),
-                            "attachment_point": 5,
-                            "width": 0.0,
-                            "insert": (float(dim.text_pos[0]), float(dim.text_pos[1]), 0.0),
-                        },
-                    )
+                    # Preserve the actual source radius segment in native
+                    # mode: the leader starts on the trimmed arc; its center
+                    # reference must remain visible rather than disappearing.
+                    if dim.kind == "RADIUS_LEADER" and dim.center_point != (0.0, 0.0):
+                        self.ezdxf_msp.add_line(dim.center_point, dim.arrow_tip, dxfattribs={"layer": dxf_lyr})
+                    elif dim.kind == "DIAMETER_LEADER" and dim.secondary_arrow_tip != (0.0, 0.0):
+                        self.ezdxf_msp.add_line(dim.secondary_arrow_tip, dim.arrow_tip, dxfattribs={"layer": dxf_lyr})
+                    # Keep the measured secondary note on its planned
+                    # second shelf row instead of flattening "diameter / depth"
+                    # into an unexpectedly long overlapping annotation.
+                    for label, pos in ((clean_txt, dim.text_pos), (dim.sub_text, dim.sub_text_pos)):
+                        if not label:
+                            continue
+                        self.ezdxf_msp.add_mtext(
+                            label,
+                            dxfattribs={
+                                "layer": dxf_lyr,
+                                "style": self.config.style_name,
+                                "char_height": round(float(self.config.text_height_mm) * self.config.paper_text_scale_factor() * self.config.effective_annot_scale(), 3),
+                                "attachment_point": 5,
+                                "width": 0.0,
+                                "insert": (float(pos[0]), float(pos[1]), 0.0),
+                            },
+                        )
                     return
                 else:
                     dim_ovr = self.ezdxf_msp.add_linear_dim(
@@ -1224,7 +1255,7 @@ def compile_dimensions_to_adapter(
                 "dimType": dim.kind,
                 "isBlockRef": True,
                 "text": dim.text,
-                "measurement": round(dim.measurement, 2),
+                "measurement": round(dim.measurement, 6),
                 "defPoint1": {"x": round(dim.x1, 4), "y": round(dim.y1, 4)},
                 "defPoint2": {"x": round(dim.x2, 4), "y": round(dim.y2, 4)},
                 "dimLinePoint": {"x": round(dim.text_pos[0], 4), "y": round(dim.text_pos[1], 4)},
@@ -1270,7 +1301,7 @@ def compile_dimensions_to_adapter(
                 "dimType": dim.kind,
                 "isBlockRef": True,
                 "text": dim.text,
-                "measurement": round(dim.measurement, 2),
+                "measurement": round(dim.measurement, 6),
                 "defPoint1": {"x": round(tx, 4), "y": round(ty, 4)},
                 "defPoint2": {"x": round(sx, 4), "y": round(sy, 4)},
                 "dimLinePoint": {"x": round(kx, 4), "y": round(ky, 4)},
@@ -1400,7 +1431,7 @@ def compile_dimensions_to_adapter(
                     "dimType": dim.kind,
                     "isBlockRef": True,
                     "text": f"{dim.text} / {dim.sub_text}" if dim.sub_text else dim.text,
-                    "measurement": round(dim.measurement, 2),
+                    "measurement": round(dim.measurement, 6),
                     "defPoint1": {"x": round(dim.x1, 4), "y": round(dim.y1, 4)},
                     "defPoint2": {"x": round(dim.x2, 4), "y": round(dim.y2, 4)},
                     "dimLinePoint": {"x": round(ins_pt[0], 4), "y": round(ins_pt[1], 4)},
@@ -1456,7 +1487,7 @@ def _emit_entity_lines(out: List[str], e: Dict[str, Any], style_name: str) -> No
                 "0", "TEXT",
                 "8", dxf_layer,
                 "10", f"{px:.4f}", "20", f"{by:.4f}", "30", "0.0",
-                "40", f"{h:.2f}",
+                "40", f"{h:.6f}",
                 "1", safe_txt,
                 "50", f"{e.get('rotationDeg', 0.0):.2f}",
                 "41", f"{wf_val:.2f}",
@@ -1468,7 +1499,7 @@ def _emit_entity_lines(out: List[str], e: Dict[str, Any], style_name: str) -> No
                 "0", "TEXT",
                 "8", dxf_layer,
                 "10", f"{px:.4f}", "20", f"{py:.4f}", "30", "0.0",
-                "40", f"{h:.2f}",
+                "40", f"{h:.6f}",
                 "1", safe_txt,
                 "50", f"{e.get('rotationDeg', 0.0):.2f}",
                 "41", f"{wf_val:.2f}",
@@ -1749,7 +1780,7 @@ def serialize_gb_dxf_document(
             out.extend([
                 "0", "TEXT", "8", dxf_lyr,
                 "10", f"{ltx:.4f}", "20", f"{lty:.4f}", "30", "0.0",
-                "40", f"{fh:.2f}",
+                "40", f"{fh:.6f}",
                 "1", encode_cad_unicode(txt),
                 "41", f"{use_wf:.2f}",
                 "7", safe_style_name,
@@ -1761,7 +1792,7 @@ def serialize_gb_dxf_document(
             out.extend([
                 "0", "ATTDEF", "8", dxf_lyr,
                 "10", f"{ax:.4f}", "20", f"{ay:.4f}", "30", "0.0",
-                "40", f"{fh:.2f}",
+                "40", f"{fh:.6f}",
                 "1", "",
                 "3", encode_cad_unicode(p_zh),
                 "2", sanitize_dxf_symbol_name(tag),
@@ -1828,7 +1859,7 @@ def serialize_gb_dxf_document(
                 "0", "ATTRIB",
                 "8", dxf_lyr,
                 "10", f"{att['x']:.4f}", "20", f"{att['y']:.4f}", "30", "0.0",
-                "40", f"{att['height']:.2f}",
+                "40", f"{att['height']:.6f}",
                 "1", encode_cad_unicode(val_s),
                 "2", sanitize_dxf_symbol_name(att["tag"]),
                 "70", "0",
@@ -2258,7 +2289,7 @@ def serialize_gb_dxf_via_ezdxf(
             p3 = (float(e["p3"]["x"]), float(e["p3"]["y"]))
             layout.add_solid([p1, p2, p3, p3], dxfattribs={"layer": lyr})
         elif k == "TEXT":
-            h = max(0.2, float(e.get("height", 3.5)))
+            h = max(1e-6, float(e.get("height", 3.5)))
             px, py = float(e["position"]["x"]), float(e["position"]["y"])
             raw_t = str(e.get("text", "")).replace("\r", " ").replace("\n", " ")
             wf = float(e.get("widthFactor", config.text_width_factor))
@@ -2302,7 +2333,7 @@ def serialize_gb_dxf_via_ezdxf(
         for txt, ltx, lty, fh, fwf in bdef.get("texts", []):
             t_str = str(txt).replace("\r", " ").replace("\n", " ")
             use_wf = max(float(fwf), 0.90) if _has_cjk_chars(t_str) else float(fwf)
-            t_e = blk.add_text(t_str, height=max(0.2, float(fh)), dxfattribs={"layer": blyr, "style": safe_style, "width": use_wf})
+            t_e = blk.add_text(t_str, height=max(1e-6, float(fh)), dxfattribs={"layer": blyr, "style": safe_style, "width": use_wf})
             t_e.dxf.halign = 4
             t_e.dxf.insert = (float(ltx), float(lty))
             t_e.dxf.align_point = (float(ltx), float(lty))
@@ -2315,7 +2346,7 @@ def serialize_gb_dxf_via_ezdxf(
                 dxfattribs={
                     "layer": blyr,
                     "style": safe_style,
-                    "height": max(0.2, float(fh)),
+                    "height": max(1e-6, float(fh)),
                     "width": use_wf,
                     "prompt": str(p_zh).replace("\r", " ").replace("\n", " "),
                     "halign": 4,
@@ -2349,7 +2380,7 @@ def serialize_gb_dxf_via_ezdxf(
                 dxfattribs={
                     "layer": ilyr,
                     "style": safe_style,
-                    "height": max(0.2, float(att["height"])),
+                    "height": max(1e-6, float(att["height"])),
                     "width": use_wf,
                     "halign": 4,
                     "align_point": (float(att["x"]), float(att["y"])),

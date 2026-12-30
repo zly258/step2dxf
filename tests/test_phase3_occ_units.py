@@ -382,14 +382,16 @@ class TestOccShapeDictWrapperDoesNotForceBridge(unittest.TestCase):
         ):
             cfg = DrawingConfig()
             cfg.enabled_views = ["FRONT", "TOP", "LEFT"]
-            views, _hit = project_three_views(
-                wrapper,
-                FeatureSummary3D(),
-                cfg,
-                step_file_path=None,
-                force_recalculate=True,
-            )
-            self.assertIn("FRONT", views)
+            # The mock explicitly returns no edges. Native dispatch must
+            # not fabricate a 100-mm empty view or use the text bridge.
+            with self.assertRaisesRegex(RuntimeError, "No visible geometry recovered"):
+                project_three_views(
+                    wrapper,
+                    FeatureSummary3D(),
+                    cfg,
+                    step_file_path=None,
+                    force_recalculate=True,
+                )
             self.assertGreaterEqual(len(added_shapes), 1)
             self.assertTrue(all(shape is sentinel for shape in added_shapes))
 

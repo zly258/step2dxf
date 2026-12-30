@@ -1,0 +1,676 @@
+[
+  {
+    "name": "nist_scanner_assembly",
+    "source_url": "https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/CMU/scanner-2/scanner-all.hh.sat.stp",
+    "license": "NIST Engineering Design Models, public source terms",
+    "license_url": "https://github.com/usnistgov/engineering-design-models/blob/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/LICENSE.md",
+    "note": "metric STEP",
+    "bytes": 246634,
+    "sha256": "bbc0ab4d793aa676ac833820c4bf16a465a84ced286864b285513b72e033db9d",
+    "filename": "nist_scanner_assembly.step"
+  },
+  {
+    "name": "nist_machined_block",
+    "source_url": "https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/CMU/spectrometer/main_blocka_new.hh.sat.stp",
+    "license": "NIST Engineering Design Models, public source terms",
+    "license_url": "https://github.com/usnistgov/engineering-design-models/blob/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/LICENSE.md",
+    "note": "metric STEP",
+    "bytes": 230369,
+    "sha256": "0df74e3be7c65fb2574d9006acf2312af5495a34b9d7e5cb442ff40ae24e294b",
+    "filename": "nist_machined_block.step"
+  },
+  {
+    "name": "nist_spectrometer_flange",
+    "source_url": "https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/CMU/spectrometer/flange_pt201_11.hh.sat.stp",
+    "license": "NIST Engineering Design Models, public source terms",
+    "license_url": "https://github.com/usnistgov/engineering-design-models/blob/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/LICENSE.md",
+    "note": "metric STEP",
+    "bytes": 281932,
+    "sha256": "d2c6ec909cc76838b9e83b9a1e7035fe281d399a7a746eb40ecb317aadea7b74",
+    "filename": "nist_spectrometer_flange.step"
+  },
+  {
+    "name": "festo_solenoid_manifold",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Electro-pneumatic/Manifolds/FESTO/VALVULA%205-2%20VIAS%20PNEUMATICA%20SIMPLES%20SOLENOIDE.STEP",
+    "license": "FreeCAD Library CC BY 3.0 (berserkdesign)",
+    "license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "note": "metric STEP",
+    "bytes": 6602019,
+    "sha256": "ab3ec74e8ac10c17a8bb97b2d91c357e455590604bd0b152398d632e91bff583",
+    "filename": "festo_solenoid_manifold.step"
+  },
+  {
+    "name": "yellow_gearmotor",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Electrical%20Parts/Motors/DC%20motor/Yellow_gearmotor/L_shape/Yellow_gearmotor_L.step",
+    "license": "FreeCAD Library CC BY 3.0 (Charles Fox contribution)",
+    "license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "note": "metric STEP",
+    "bytes": 341498,
+    "sha256": "fe7343ace714992975bc9c34d6944295a9d80f0cf627771c5ce108a13d54360c",
+    "filename": "yellow_gearmotor.step"
+  },
+  {
+    "name": "hvac_radius_transition",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/HVAC/Ducts/Rectangular/Conections/Radius_elbow_transition.step",
+    "license": "FreeCAD Library CC BY 3.0 (Francisco-Rosa)",
+    "license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "note": "metric STEP",
+    "bytes": 1969844,
+    "sha256": "8252b798fa45575401d297ea12b1fb5b5388052eaa5fb8acd33862d031025b9b",
+    "filename": "hvac_radius_transition.step"
+  },
+  {
+    "name": "nist_industrial_allied_part02",
+    "source_url": "https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/Allied-Signal/part02/part02.hh.sat.stp",
+    "license": "NIST Engineering Design Models public source terms",
+    "license_url": "https://github.com/usnistgov/engineering-design-models/blob/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/LICENSE.md",
+    "note": "metric STEP",
+    "bytes": 889223,
+    "sha256": "0911e1e13bade626478634866fd78f4818d96a989abf3d0544b38f6d86550386",
+    "filename": "nist_industrial_allied_part02.step"
+  },
+  {
+    "name": "linear_slide_mgn5",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Bearings/linear_bearings/LinearSlide-MGN5-Block.step",
+    "license": "FreeCAD Library CC BY 3.0; contributor attribution in pinned repository history; contributor: k2-mirror",
+    "license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "note": "metric STEP",
+    "bytes": 836874,
+    "sha256": "ed6a627448e34bd7aefc74bf0f59939083d984f3f2131c0c698574523ff5b94c",
+    "filename": "linear_slide_mgn5.step"
+  },
+  {
+    "name": "nema_stepper_17",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Electrical%20Parts/Motors/Stepper/NEMA/NEMA_17_with_connector.step",
+    "license": "FreeCAD Library CC BY 3.0; contributor attribution in pinned repository history; contributor: Charles Fox",
+    "license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "note": "metric STEP",
+    "bytes": 8075316,
+    "sha256": "00563aca19a218704799e413bc63b323474b6fd7720b12625ae15421a7f569fa",
+    "filename": "nema_stepper_17.step"
+  },
+  {
+    "name": "nist_allied_part03",
+    "source_url": "https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/Allied-Signal/part03/part03.hh.sat.stp",
+    "license": "NIST Engineering Design Models source terms; not redistribute model",
+    "license_url": "https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/LICENSE.md",
+    "source_repo": "usnistgov/engineering-design-models",
+    "source_revision": "dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a",
+    "source_path": "models/Allied-Signal/part03/part03.hh.sat.stp",
+    "note": "source STEP declares millimetres; not rescaled",
+    "bytes": 559360,
+    "sha256": "f55cc2cee16e6ff6fca23a013ae453d9ce105f889417bc6c36d3df3b34b04b80",
+    "filename": "nist_allied_part03.step"
+  },
+  {
+    "name": "nist_allied_part05",
+    "source_url": "https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/Allied-Signal/part05/part05.hh.sat.stp",
+    "license": "NIST Engineering Design Models source terms; not redistribute model",
+    "license_url": "https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/LICENSE.md",
+    "source_repo": "usnistgov/engineering-design-models",
+    "source_revision": "dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a",
+    "source_path": "models/Allied-Signal/part05/part05.hh.sat.stp",
+    "note": "source STEP declares millimetres; not rescaled",
+    "bytes": 567257,
+    "sha256": "0c9a2b65d44e1c199db872b195125fcd42f04964b264c7faa4cbc5e57a2b699d",
+    "filename": "nist_allied_part05.step"
+  },
+  {
+    "name": "nist_allied_part06",
+    "source_url": "https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/Allied-Signal/part06/part06.hh.sat.stp",
+    "license": "NIST Engineering Design Models source terms; not redistribute model",
+    "license_url": "https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/LICENSE.md",
+    "source_repo": "usnistgov/engineering-design-models",
+    "source_revision": "dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a",
+    "source_path": "models/Allied-Signal/part06/part06.hh.sat.stp",
+    "note": "source STEP declares millimetres; not rescaled",
+    "bytes": 188549,
+    "sha256": "dcdde39d227dad098730f1b69b936af4098c4dc0eb2c688996c61487432a8ed7",
+    "filename": "nist_allied_part06.step"
+  },
+  {
+    "name": "nist_allied_part07",
+    "source_url": "https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/Allied-Signal/part07/part07.hh.sat.stp",
+    "license": "NIST Engineering Design Models source terms; not redistribute model",
+    "license_url": "https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/LICENSE.md",
+    "source_repo": "usnistgov/engineering-design-models",
+    "source_revision": "dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a",
+    "source_path": "models/Allied-Signal/part07/part07.hh.sat.stp",
+    "note": "source STEP declares millimetres; not rescaled",
+    "bytes": 166922,
+    "sha256": "bee2bb92ae88adc172c9911ef4a130c1a3c4fd420f71404e1b4c378bd5ce79dc",
+    "filename": "nist_allied_part07.step"
+  },
+  {
+    "name": "nist_allied_part11",
+    "source_url": "https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/Allied-Signal/part11/part11.hh.sat.stp",
+    "license": "NIST Engineering Design Models source terms; not redistribute model",
+    "license_url": "https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/LICENSE.md",
+    "source_repo": "usnistgov/engineering-design-models",
+    "source_revision": "dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a",
+    "source_path": "models/Allied-Signal/part11/part11.hh.sat.stp",
+    "note": "source STEP declares millimetres; not rescaled",
+    "bytes": 294853,
+    "sha256": "3fb556a7c1edd1bbf12130d1eb3290bd67156542b965fd713382e637a68fecd9",
+    "filename": "nist_allied_part11.step"
+  },
+  {
+    "name": "nist_allied_part12",
+    "source_url": "https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/Allied-Signal/part12/part12.hh.sat.stp",
+    "license": "NIST Engineering Design Models source terms; not redistribute model",
+    "license_url": "https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/LICENSE.md",
+    "source_repo": "usnistgov/engineering-design-models",
+    "source_revision": "dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a",
+    "source_path": "models/Allied-Signal/part12/part12.hh.sat.stp",
+    "note": "source STEP declares millimetres; not rescaled",
+    "bytes": 786728,
+    "sha256": "c77c55fcf28abcc6fd0a37d6fcc3700f6a46165aa94b55fc65b7f2aa7d5028a7",
+    "filename": "nist_allied_part12.step"
+  },
+  {
+    "name": "nist_allied_part13",
+    "source_url": "https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/Allied-Signal/part13/part13.hh.sat.stp",
+    "license": "NIST Engineering Design Models source terms; not redistribute model",
+    "license_url": "https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/LICENSE.md",
+    "source_repo": "usnistgov/engineering-design-models",
+    "source_revision": "dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a",
+    "source_path": "models/Allied-Signal/part13/part13.hh.sat.stp",
+    "note": "source STEP declares millimetres; not rescaled",
+    "bytes": 206641,
+    "sha256": "b795268f42f0219d57dea82740be61b54d2ba2903ca517ed0ef7c37eb0167c16",
+    "filename": "nist_allied_part13.step"
+  },
+  {
+    "name": "wkt_worktable_assembly",
+    "source_url": "https://raw.githubusercontent.com/mekanika-dev/wkt/8839152eeb607fa1cf63de468c80e3b1398ed8ed/cad/WKT-S%20V2.0.stp",
+    "license": "CERN-OHL-S-2.0 project hardware",
+    "license_url": "https://raw.githubusercontent.com/mekanika-dev/wkt/8839152eeb607fa1cf63de468c80e3b1398ed8ed/README.md",
+    "source_repo": "mekanika-dev/wkt",
+    "source_revision": "8839152eeb607fa1cf63de468c80e3b1398ed8ed",
+    "source_path": "cad/WKT-S V2.0.stp",
+    "note": "source STEP declares millimetres; not rescaled",
+    "bytes": 23973744,
+    "sha256": "6dd99f0c543f6948476cf92e9512d845cb46b56391bfef344e22d4af999e7e9a",
+    "filename": "wkt_worktable_assembly.step"
+  },
+  {
+    "name": "mini_vacuum_pump",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Electrical%20Parts/Motors/Vacuum%20Pump/Mini%20vacuum%20pump.step",
+    "license": "CC BY 3.0 FreeCAD Library assets",
+    "license_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_repo": "FreeCAD/FreeCAD-library",
+    "source_revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "source_path": "Electrical Parts/Motors/Vacuum Pump/Mini vacuum pump.step",
+    "note": "source STEP declares millimetres; not rescaled",
+    "bytes": 741568,
+    "sha256": "9ad0fa0a3bc1a336e4212ebfcde77716f71536d556cd9a0fee3490913c79e6e8",
+    "filename": "mini_vacuum_pump.step",
+    "attribution_source": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Electrical%20Parts/Motors/Vacuum%20Pump/Mini%20vacuum%20pump.step",
+    "source_history_credits": [
+      {
+        "name": "Charles Fox",
+        "commit": "https://github.com/FreeCAD/FreeCAD-library/commit/6ca91d1dc7aeedc40d40b4d37e65163b332941db",
+        "message": "add common parts used in OpenScout robots"
+      }
+    ],
+    "attribution": "FreeCAD Parts Library contributors; path history credit: Charles Fox"
+  },
+  {
+    "name": "encoder_dc_motor",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Electrical%20Parts/Motors/DC%20motor/Mabuchi-Encoder/DCMotorEncoder.step",
+    "license": "CC BY 3.0 FreeCAD Library assets",
+    "license_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_repo": "FreeCAD/FreeCAD-library",
+    "source_revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "source_path": "Electrical Parts/Motors/DC motor/Mabuchi-Encoder/DCMotorEncoder.step",
+    "note": "source STEP declares millimetres; not rescaled",
+    "bytes": 1597730,
+    "sha256": "fdbeace37f8846dd92a902a249974c5d139c593b9c931355203c0486f63604c2",
+    "filename": "encoder_dc_motor.step",
+    "attribution_source": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Electrical%20Parts/Motors/DC%20motor/Mabuchi-Encoder/DCMotorEncoder.step",
+    "source_history_credits": [
+      {
+        "name": "Charles Fox",
+        "commit": "https://github.com/FreeCAD/FreeCAD-library/commit/6ca91d1dc7aeedc40d40b4d37e65163b332941db",
+        "message": "add common parts used in OpenScout robots"
+      }
+    ],
+    "attribution": "FreeCAD Parts Library contributors; path history credit: Charles Fox"
+  },
+  {
+    "name": "blower_fan",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Electrical%20Parts/fans/blower-50x50mm.step",
+    "license": "CC BY 3.0 FreeCAD Library assets",
+    "license_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_repo": "FreeCAD/FreeCAD-library",
+    "source_revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "source_path": "Electrical Parts/fans/blower-50x50mm.step",
+    "note": "source STEP declares millimetres; not rescaled",
+    "bytes": 713981,
+    "sha256": "e1e496b7e0a2ecc32d289fa33588833e5a8e4c0205320a17bbbf1e1b240ca27d",
+    "filename": "blower_fan.step",
+    "attribution_source": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Electrical%20Parts/fans/blower-50x50mm.step",
+    "source_history_credits": [
+      {
+        "name": "WladIMirG",
+        "commit": "https://github.com/FreeCAD/FreeCAD-library/commit/6f071a4bab37fff7784092548e6dbff21499b751",
+        "message": "INICIO"
+      },
+      {
+        "name": "obijuan",
+        "commit": "https://github.com/FreeCAD/FreeCAD-library/commit/794ff644a66a135fa96259dd54a382e7097ce4bc",
+        "message": "Blower 50x50mm added"
+      }
+    ],
+    "attribution": "FreeCAD Parts Library contributors; path history credit: WladIMirG, obijuan"
+  },
+  {
+    "name": "pneumatic_cylinder_ptr32",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Electro-pneumatic/Cylinders/PTR-32-25-CYLINDER.STEP",
+    "license": "CC BY 3.0 FreeCAD Library assets",
+    "license_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_repo": "FreeCAD/FreeCAD-library",
+    "source_revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "source_path": "Electro-pneumatic/Cylinders/PTR-32-25-CYLINDER.STEP",
+    "note": "source STEP declares millimetres; not rescaled",
+    "bytes": 641968,
+    "sha256": "ff0025ab958a016729972ab41d13316734d2754db1d04df49f39636691905439",
+    "filename": "pneumatic_cylinder_ptr32.step",
+    "attribution_source": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Electro-pneumatic/Cylinders/PTR-32-25-CYLINDER.STEP",
+    "source_history_credits": [
+      {
+        "name": "berserkdesign",
+        "commit": "https://github.com/FreeCAD/FreeCAD-library/commit/9360a5e66f5c8c92590aa066bfde9f852515c10d",
+        "message": "pneumatic cylinder parts  aggregates"
+      }
+    ],
+    "attribution": "FreeCAD Parts Library contributors; path history credit: berserkdesign"
+  },
+  {
+    "name": "square_round_duct",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/HVAC/Ducts/Rectangular_circular/Square_round_transition_duct.step",
+    "license": "CC BY 3.0 FreeCAD Library assets",
+    "license_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_repo": "FreeCAD/FreeCAD-library",
+    "source_revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "source_path": "HVAC/Ducts/Rectangular_circular/Square_round_transition_duct.step",
+    "note": "source STEP declares millimetres; not rescaled",
+    "bytes": 2153907,
+    "sha256": "4f3f33d7e3835ce0a4163d6e86fc5474fcfcc10a1b2b4ac2d3e3267b477b903c",
+    "filename": "square_round_duct.step",
+    "attribution_source": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/HVAC/Ducts/Rectangular_circular/Square_round_transition_duct.step",
+    "source_history_credits": [
+      {
+        "name": "WladIMirG",
+        "commit": "https://github.com/FreeCAD/FreeCAD-library/commit/6f071a4bab37fff7784092548e6dbff21499b751",
+        "message": "INICIO"
+      },
+      {
+        "name": "Francisco-Rosa",
+        "commit": "https://github.com/FreeCAD/FreeCAD-library/commit/9d61a035b8c81e133763920164e14dad93e90998",
+        "message": "Added HVAC folder and componentes"
+      }
+    ],
+    "attribution": "FreeCAD Parts Library contributors; path history credit: WladIMirG, Francisco-Rosa"
+  },
+  {
+    "name": "hirth_face_coupling",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Coupling/Hirth-joint/Hirth-joint-sample_D20x8_T16x60.step",
+    "license": "CC BY 3.0 FreeCAD Library assets",
+    "license_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_repo": "FreeCAD/FreeCAD-library",
+    "source_revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "source_path": "Mechanical Parts/Coupling/Hirth-joint/Hirth-joint-sample_D20x8_T16x60.step",
+    "note": "source STEP declares millimetres; not rescaled",
+    "bytes": 507170,
+    "sha256": "0ee093e5e3078235835555131b34c78a7a0e7112125cebbd97ed681c0e1ec656",
+    "filename": "hirth_face_coupling.step",
+    "attribution_source": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Coupling/Hirth-joint/Hirth-joint-sample_D20x8_T16x60.step",
+    "source_history_credits": [
+      {
+        "name": "Rbgo Web",
+        "commit": "https://github.com/FreeCAD/FreeCAD-library/commit/9755af29a919c034ffeb3091c5807648b74beb26",
+        "message": "ADD Sample STEP,STL and PNG file"
+      }
+    ],
+    "attribution": "FreeCAD Parts Library contributors; path history credit: Rbgo Web"
+  },
+  {
+    "name": "pillow_block_kp08",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Mountings/KP08/KP08.step",
+    "license": "CC BY 3.0 FreeCAD Library assets",
+    "license_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_repo": "FreeCAD/FreeCAD-library",
+    "source_revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "source_path": "Mechanical Parts/Mountings/KP08/KP08.step",
+    "note": "source STEP declares millimetres; not rescaled",
+    "bytes": 1229331,
+    "sha256": "36db30999125844222fce7c15c9e49a91fec92cd5776f96207fa4c2c48527e26",
+    "filename": "pillow_block_kp08.step",
+    "attribution_source": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Mountings/KP08/KP08.step",
+    "source_history_credits": [
+      {
+        "name": "hasecilu",
+        "commit": "https://github.com/FreeCAD/FreeCAD-library/commit/ca10f59ea0bd20fc3aef493fca1974c70928b27c",
+        "message": "KP08 added"
+      }
+    ],
+    "attribution": "FreeCAD Parts Library contributors; path history credit: hasecilu"
+  },
+  {
+    "name": "gantry_plate",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Mountings/Gantry_plate/Gantry_plate_20mm_v_slot.step",
+    "license": "CC BY 3.0 FreeCAD Library assets",
+    "license_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_repo": "FreeCAD/FreeCAD-library",
+    "source_revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "source_path": "Mechanical Parts/Mountings/Gantry_plate/Gantry_plate_20mm_v_slot.step",
+    "note": "source STEP declares millimetres; not rescaled",
+    "bytes": 489072,
+    "sha256": "d936ffdb6d4454e20d12dbfced4d1e6919f55af160b0aac447860457bc623960",
+    "filename": "gantry_plate.step",
+    "attribution_source": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Mountings/Gantry_plate/Gantry_plate_20mm_v_slot.step",
+    "source_history_credits": [
+      {
+        "name": "hasecilu",
+        "commit": "https://github.com/FreeCAD/FreeCAD-library/commit/32e90f3b554231f1c5c2e4251f8ebdaba3f3ebd6",
+        "message": "files renamed to avoid confusion"
+      }
+    ],
+    "attribution": "FreeCAD Parts Library contributors; path history credit: hasecilu"
+  },
+  {
+    "name": "linear_bearing_sc8uu",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Mountings/SC8UU/SC8UU.step",
+    "license": "CC BY 3.0 FreeCAD Library assets",
+    "license_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_repo": "FreeCAD/FreeCAD-library",
+    "source_revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "source_path": "Mechanical Parts/Mountings/SC8UU/SC8UU.step",
+    "note": "source STEP declares millimetres; not rescaled",
+    "bytes": 175950,
+    "sha256": "5d436ba0ef1777f9b7b7381fbcc5983304b56408f0aecc22a8b6c0ae139e9123",
+    "filename": "linear_bearing_sc8uu.step",
+    "attribution_source": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Mountings/SC8UU/SC8UU.step",
+    "source_history_credits": [
+      {
+        "name": "hasecilu",
+        "commit": "https://github.com/FreeCAD/FreeCAD-library/commit/6dffa8e9586ccd6ce91c6061727bb9490fccc453",
+        "message": "fix fillet dimension that caused error"
+      },
+      {
+        "name": "hasecilu",
+        "commit": "https://github.com/FreeCAD/FreeCAD-library/commit/b3ee3aec4c213e53e2af2c8ebf936b94e17d89c2",
+        "message": "linear bearings added"
+      }
+    ],
+    "attribution": "FreeCAD Parts Library contributors; path history credit: hasecilu"
+  },
+  {
+    "name": "toothed_pulley_gt2",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Pulleys/GT2_16T.step",
+    "license": "CC BY 3.0 FreeCAD Library assets",
+    "license_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_repo": "FreeCAD/FreeCAD-library",
+    "source_revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "source_path": "Mechanical Parts/Pulleys/GT2_16T.step",
+    "note": "source STEP declares millimetres; not rescaled",
+    "bytes": 615112,
+    "sha256": "7639554de256c584b3bbe731a5a943e7b082f2aa0b804069dd1fa88dac6a9eff",
+    "filename": "toothed_pulley_gt2.step",
+    "attribution_source": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Pulleys/GT2_16T.step",
+    "source_history_credits": [
+      {
+        "name": "WladIMirG",
+        "commit": "https://github.com/FreeCAD/FreeCAD-library/commit/6f071a4bab37fff7784092548e6dbff21499b751",
+        "message": "INICIO"
+      },
+      {
+        "name": "Daniel Stauffer",
+        "commit": "https://github.com/FreeCAD/FreeCAD-library/commit/745dd40d4c121d101512af2eef12b531f97f292b",
+        "message": "added GT2 16 teeth pulley"
+      }
+    ],
+    "attribution": "FreeCAD Parts Library contributors; path history credit: WladIMirG, Daniel Stauffer"
+  },
+  {
+    "name": "industrial_racor",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Racor/Racor.step",
+    "license": "CC BY 3.0 FreeCAD Library assets",
+    "license_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_repo": "FreeCAD/FreeCAD-library",
+    "source_revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "source_path": "Mechanical Parts/Racor/Racor.step",
+    "note": "source STEP declares millimetres; not rescaled",
+    "bytes": 1698620,
+    "sha256": "1cfb174853eab2fb350af96540dcb6763e085b5602a62444f9d07a8531df40c8",
+    "filename": "industrial_racor.step",
+    "attribution_source": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Racor/Racor.step",
+    "source_history_credits": [
+      {
+        "name": "WladIMirG",
+        "commit": "https://github.com/FreeCAD/FreeCAD-library/commit/6f071a4bab37fff7784092548e6dbff21499b751",
+        "message": "INICIO"
+      },
+      {
+        "name": "rcccort",
+        "commit": "https://github.com/FreeCAD/FreeCAD-library/commit/94edd2c166d8c751f3f9fd03e024e268d65bc2fd",
+        "message": "add Endstops and racor for a 6mm pipe"
+      }
+    ],
+    "attribution": "FreeCAD Parts Library contributors; path history credit: WladIMirG, rcccort"
+  },
+  {
+    "name": "threaded_lead_screw",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Fasteners/Z_Axis/TR8x1%2C5x270_zaxis_threaded.step",
+    "license": "CC BY 3.0 FreeCAD Library assets",
+    "license_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_repo": "FreeCAD/FreeCAD-library",
+    "source_revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "source_path": "Mechanical Parts/Fasteners/Z_Axis/TR8x1,5x270_zaxis_threaded.step",
+    "note": "source STEP declares millimetres; not rescaled",
+    "bytes": 5993291,
+    "sha256": "be7cba444c5f3175f73ed1d013d1cf6a322cb25f9671da982be5b8d42de4b869",
+    "filename": "threaded_lead_screw.step",
+    "attribution_source": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Fasteners/Z_Axis/TR8x1%2C5x270_zaxis_threaded.step",
+    "source_history_credits": [
+      {
+        "name": "WladIMirG",
+        "commit": "https://github.com/FreeCAD/FreeCAD-library/commit/6f071a4bab37fff7784092548e6dbff21499b751",
+        "message": "INICIO"
+      },
+      {
+        "name": "Daniel Stauffer",
+        "commit": "https://github.com/FreeCAD/FreeCAD-library/commit/70ea60800eb30f40aaf8c6945eaf12ede1589b6d",
+        "message": "added forgotten stp and stl files"
+      }
+    ],
+    "attribution": "FreeCAD Parts Library contributors; path history credit: WladIMirG, Daniel Stauffer"
+  },
+  {
+    "name": "em286_stepper",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Electrical%20Parts/Motors/Stepper/EM-286/EM-286.step",
+    "license": "CC BY 3.0 FreeCAD Library assets",
+    "license_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_repo": "FreeCAD/FreeCAD-library",
+    "source_revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "source_path": "Electrical Parts/Motors/Stepper/EM-286/EM-286.step",
+    "note": "source STEP declares millimetres; not rescaled",
+    "bytes": 993014,
+    "sha256": "b101064564e8267782b36d0a20239a0af061a1010e407fbd431c36d3602e2993",
+    "filename": "em286_stepper.step",
+    "attribution_source": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Electrical%20Parts/Motors/Stepper/EM-286/EM-286.step",
+    "source_history_credits": [
+      {
+        "name": "Charles Fox",
+        "commit": "https://github.com/FreeCAD/FreeCAD-library/commit/6ca91d1dc7aeedc40d40b4d37e65163b332941db",
+        "message": "add common parts used in OpenScout robots"
+      }
+    ],
+    "attribution": "FreeCAD Parts Library contributors; path history credit: Charles Fox"
+  },
+  {
+    "name": "shaft_flexible_coupler",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Fasteners/Shaft%20Couplers%20%26%20Dowel%20Pins/Zaxis_coupling_5x8mm.step",
+    "license": "CC BY 3.0 FreeCAD Library assets",
+    "license_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_repo": "FreeCAD/FreeCAD-library",
+    "source_revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "source_path": "Mechanical Parts/Fasteners/Shaft Couplers & Dowel Pins/Zaxis_coupling_5x8mm.step",
+    "note": "source STEP declares millimetres; not rescaled",
+    "bytes": 427920,
+    "sha256": "749a279c6a49e1543b47b4113a06d07ca9468ef1815ca7d333c51f7fed22e53f",
+    "filename": "shaft_flexible_coupler.step",
+    "attribution_source": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Fasteners/Shaft%20Couplers%20%26%20Dowel%20Pins/Zaxis_coupling_5x8mm.step",
+    "source_history_credits": [
+      {
+        "name": "WladIMirG",
+        "commit": "https://github.com/FreeCAD/FreeCAD-library/commit/6f071a4bab37fff7784092548e6dbff21499b751",
+        "message": "INICIO"
+      },
+      {
+        "name": "Daniel Stauffer",
+        "commit": "https://github.com/FreeCAD/FreeCAD-library/commit/22c252e452ac8232f30e79e1d634ec1c27ea117b",
+        "message": "added a coupling for z axis"
+      }
+    ],
+    "attribution": "FreeCAD Parts Library contributors; path history credit: WladIMirG, Daniel Stauffer"
+  },
+  {
+    "name": "ultrasonic_sensor_assembly",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Sensors/Ultrasonic%20Sensors/HC-SR04.step",
+    "license": "CC BY 3.0 FreeCAD Library assets",
+    "license_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_repo": "FreeCAD/FreeCAD-library",
+    "source_revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "source_path": "Sensors/Ultrasonic Sensors/HC-SR04.step",
+    "note": "source STEP declares millimetres; not rescaled",
+    "bytes": 3130919,
+    "sha256": "707e770fe1b10bee6b6e58e62a47ae2f4dee7e28580ab0d0e20f815473aa0ef5",
+    "filename": "ultrasonic_sensor_assembly.step",
+    "attribution_source": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Sensors/Ultrasonic%20Sensors/HC-SR04.step",
+    "source_history_credits": [
+      {
+        "name": "Charles Fox",
+        "commit": "https://github.com/FreeCAD/FreeCAD-library/commit/71fae7e9bd207078f3dc27efadd7a02da7e2efee",
+        "message": "add sensors and laptop"
+      }
+    ],
+    "attribution": "FreeCAD Parts Library contributors; path history credit: Charles Fox"
+  },
+  {
+    "name": "optical_camera_assembly",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Sensors/Cameras/Wide-170-Angle-Raspi-Camera.step",
+    "license": "CC BY 3.0 FreeCAD Library assets",
+    "license_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_repo": "FreeCAD/FreeCAD-library",
+    "source_revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "source_path": "Sensors/Cameras/Wide-170-Angle-Raspi-Camera.step",
+    "note": "source STEP declares millimetres; not rescaled",
+    "bytes": 1096911,
+    "sha256": "1e9192d28f04b14ce59e307b5f7d0caa05b4eba2e53c14b2752b1587309dfe84",
+    "filename": "optical_camera_assembly.step",
+    "attribution_source": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Sensors/Cameras/Wide-170-Angle-Raspi-Camera.step",
+    "source_history_credits": [
+      {
+        "name": "Charles Fox",
+        "commit": "https://github.com/FreeCAD/FreeCAD-library/commit/71fae7e9bd207078f3dc27efadd7a02da7e2efee",
+        "message": "add sensors and laptop"
+      }
+    ],
+    "attribution": "FreeCAD Parts Library contributors; path history credit: Charles Fox"
+  },
+  {
+    "name": "ir_reflective_sensor",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Electronics%20Parts/Optical/Reflective%20sensor/Component_IR.step",
+    "license": "CC BY 3.0 FreeCAD Library assets",
+    "license_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_repo": "FreeCAD/FreeCAD-library",
+    "source_revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "source_path": "Electronics Parts/Optical/Reflective sensor/Component_IR.step",
+    "note": "source STEP declares millimetres; not rescaled",
+    "bytes": 201335,
+    "sha256": "a6d8cacff72d5b566e9fb52a2390c89751d1351ca7cd058b5fedbc603d8f14a9",
+    "filename": "ir_reflective_sensor.step",
+    "attribution_source": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Electronics%20Parts/Optical/Reflective%20sensor/Component_IR.step",
+    "source_history_credits": [
+      {
+        "name": "hasecilu",
+        "commit": "https://github.com/FreeCAD/FreeCAD-library/commit/a001c4de1a483245d14f2eed2237697059cca0f3",
+        "message": "Organization of the '00 electronic-components' folder"
+      }
+    ],
+    "attribution": "FreeCAD Parts Library contributors; path history credit: hasecilu"
+  },
+  {
+    "name": "rotary_potentiometer",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Electronics%20Parts/Potentiometer/Potentiometer.step",
+    "license": "CC BY 3.0 FreeCAD Library assets",
+    "license_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_repo": "FreeCAD/FreeCAD-library",
+    "source_revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "source_path": "Electronics Parts/Potentiometer/Potentiometer.step",
+    "note": "source STEP declares millimetres; not rescaled",
+    "bytes": 1132148,
+    "sha256": "e053b576b4086648c11047203f34de9f4eba698b8799d8f2127bc3464c7f8291",
+    "filename": "rotary_potentiometer.step",
+    "attribution_source": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Electronics%20Parts/Potentiometer/Potentiometer.step",
+    "source_history_credits": [
+      {
+        "name": "hasecilu",
+        "commit": "https://github.com/FreeCAD/FreeCAD-library/commit/a001c4de1a483245d14f2eed2237697059cca0f3",
+        "message": "Organization of the '00 electronic-components' folder"
+      }
+    ],
+    "attribution": "FreeCAD Parts Library contributors; path history credit: hasecilu"
+  },
+  {
+    "name": "transverse_duct_bend",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/HVAC/Ducts/Rectangular_circular/Rectangular_circular_bend.step",
+    "license": "CC BY 3.0 FreeCAD Library assets",
+    "license_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_repo": "FreeCAD/FreeCAD-library",
+    "source_revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "source_path": "HVAC/Ducts/Rectangular_circular/Rectangular_circular_bend.step",
+    "note": "source STEP declares millimetres; not rescaled",
+    "bytes": 212639,
+    "sha256": "963ef2aa4f55832f3a2bd5600e00b597c8c9921c3807a552601efa8936931c83",
+    "filename": "transverse_duct_bend.step",
+    "attribution_source": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/HVAC/Ducts/Rectangular_circular/Rectangular_circular_bend.step",
+    "source_history_credits": [
+      {
+        "name": "WladIMirG",
+        "commit": "https://github.com/FreeCAD/FreeCAD-library/commit/6f071a4bab37fff7784092548e6dbff21499b751",
+        "message": "INICIO"
+      },
+      {
+        "name": "Francisco-Rosa",
+        "commit": "https://github.com/FreeCAD/FreeCAD-library/commit/9d61a035b8c81e133763920164e14dad93e90998",
+        "message": "Added HVAC folder and componentes"
+      }
+    ],
+    "attribution": "FreeCAD Parts Library contributors; path history credit: WladIMirG, Francisco-Rosa"
+  },
+  {
+    "name": "vslot_extrusion",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Mountings/2020_V-slot_Al_extrusion/2020x50_V_slot_profile-Part.step",
+    "license": "CC BY 3.0 FreeCAD Library assets",
+    "license_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_repo": "FreeCAD/FreeCAD-library",
+    "source_revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "source_path": "Mechanical Parts/Mountings/2020_V-slot_Al_extrusion/2020x50_V_slot_profile-Part.step",
+    "note": "source STEP declares millimetres; not rescaled",
+    "bytes": 233736,
+    "sha256": "ade2faa9698f0be1c6499bedc8c77caa862c86622fdb7a1d05d304a328c21153",
+    "filename": "vslot_extrusion.step",
+    "attribution_source": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Mountings/2020_V-slot_Al_extrusion/2020x50_V_slot_profile-Part.step",
+    "source_history_credits": [
+      {
+        "name": "hasecilu",
+        "commit": "https://github.com/FreeCAD/FreeCAD-library/commit/96d05f357a2ac1fa4b98d01ed6b05e5e0ce8926c",
+        "message": "Aluminium extrusion model improved"
+      }
+    ],
+    "attribution": "FreeCAD Parts Library contributors; path history credit: hasecilu"
+  }
+]

@@ -8,6 +8,29 @@ from core.models import ConversionResult
 def result_to_json_dict(res: ConversionResult) -> Dict[str, Any]:
     """Serialize a `ConversionResult` (and any decomposed `part_drawings`) into an AI-friendly JSON dict."""
     dx, dy, dz = res.model.size_xyz
+    # Explicitly report geometry that could not fit; a saved DXF is not
+    # evidence of a collision-free or engineering-approved drawing.
+    def overlaps(a,b):
+        return min(a[2],b[2])-max(a[0],b[0])>1e-6 and min(a[3],b[3])-max(a[1],b[1])>1e-6
+    layout_conflicts=[]
+    views=list(res.placed_views.items())
+    for i,(name,view) in enumerate(views):
+        for j,zone in enumerate(res.forbidden_zones):
+            if overlaps(view.bbox_sheet,zone):
+                layout_conflicts.append({"view":name,"forbidden_zone":j})
+        for other_name,other_view in views[:i]:
+            if overlaps(view.bbox_sheet,other_view.bbox_sheet):
+                layout_conflicts.append({"view":name,"other_view":other_name})
+    expected={"FRONT":(dx,dz),"TOP":(dx,dy),"LEFT":(dy,dz),"RIGHT":(dy,dz),"BOTTOM":(dx,dy)}
+    projection_checks=[]
+    for name,view in views:
+        if name not in expected or getattr(view,"break_info",None):
+            continue
+        span=(view.max_x-view.min_x,view.max_y-view.min_y)
+        target=tuple(v*view.view_scale for v in expected[name])
+        delta=tuple(abs(a-b) for a,b in zip(span,target))
+        projection_checks.append({"view":name,"expected_extent_mm":list(target),
+                                  "projected_extent_mm":list(span),"absolute_delta_mm":list(delta)})
     sheet_dict: Dict[str, Any] = {
         "dxf_file": str(res.dxf_file),
         "preview_png": str(res.preview_png) if res.preview_png else None,
@@ -25,6 +48,10 @@ def result_to_json_dict(res: ConversionResult) -> Dict[str, Any]:
         "bbox_3d_mm": list(res.model.bbox_3d),
         "size_xyz_mm": [dx, dy, dz],
         "weight_kg": res.model.total_weight_kg,
+        "engineering_metadata_note": "Material, weight, technical requirements and tolerances may be template assumptions; verify against source documentation before manufacturing.",
+        "layout_geometry_conflicts": layout_conflicts,
+        "projection_extent_checks": projection_checks,
+        "forbidden_zones_mm": [list(z) for z in res.forbidden_zones],
         "views": list(res.placed_views.keys()),
         "view_positions_mm": {
             vn: {
@@ -48,6 +75,15 @@ def result_to_json_dict(res: ConversionResult) -> Dict[str, Any]:
                 "text": d["text"],
                 "measurement": d["measurement"],
                 "text_pos": d["textMidPoint"],
+                "view": d.get("viewName"),
+                "primary_text": d.get("primaryText", d["text"]),
+                "sub_text": d.get("subText", ""),
+                "sub_text_pos": d.get("subTextMidPoint"),
+                "rotation_deg": d.get("rotationDeg", 0.0),
+                "definition_points": [d.get("defPoint1"), d.get("defPoint2")],
+                "dimension_line_point": d.get("dimLinePoint"),
+                "arrow_tip": d.get("arrowTip"),
+                "center_point": d.get("centerPoint"),
             }
             for d in res.dimension_blocks
         ],

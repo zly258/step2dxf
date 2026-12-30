@@ -53,6 +53,10 @@ STANDARD_PAPER_FORMATS: Dict[str, Tuple[float, float, float, float]] = {
 }
 
 STANDARD_FRAME_SCALES: List[Tuple[str, float]] = [
+    ("200:1", 0.005),
+    ("100:1", 0.01),
+    ("50:1", 0.02),
+    ("20:1", 0.05),
     ("10:1", 0.1),
     ("5:1", 0.2),
     ("4:1", 0.25),

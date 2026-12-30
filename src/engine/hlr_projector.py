@@ -10,12 +10,14 @@ import hashlib
 import json
 import math
 import threading
+from copy import copy
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from shapely.geometry import LineString, MultiLineString
 from shapely.ops import linemerge, unary_union
 
 from core.app_paths import DEFAULT_HLR_CACHE_DIR, PROJECTS_DIR
+from core.arc_geometry import ccw_arc_extrema
 from core.config_manager import DEFAULT_CONFIG, ISO_VIEW_DIRECTION_PRESETS, DrawingConfig, ViewName
 from core.locked_lru import LockedLRUCache
 from core.models import Arc2D, Circle2D, FeatureSummary3D, ProjectedView2D, Segment2D
@@ -95,7 +97,7 @@ def _compute_step_file_signature(
     det_r = float(getattr(config, "detail_b_radius_mm", 0.0) or 0.0)
     det_s = float(getattr(config, "detail_b_scale", 2.0) or 2.0)
     h.update(
-        f"::hlr_v16::{hlr_m}::{int(bool(skip_hidden_lines))}::{config.angular_deflection_rad:.4f}::{config.chordal_deflection_mm:.4f}::{config.min_edge_length_mm:.4f}"
+        f"::hlr_v21::{hlr_m}::{int(bool(skip_hidden_lines))}::{config.angular_deflection_rad:.4f}::{config.chordal_deflection_mm:.4f}::{config.min_edge_length_mm:.4f}"
         f"::{config.hatch_pattern}::{config.hatch_angle_deg:.1f}::{config.hatch_pitch_mm:.2f}"
         f"::{iso_d}::{sec_r:.3f}::{sec_dir}::{sec_mode}::{det_cx:.3f}::{det_cy:.3f}::{det_r:.1f}::{det_s:.2f}".encode("utf-8")
     )
@@ -311,7 +313,8 @@ def _merge_coaxial_arcs_into_circles(
         placed = False
         for grp in groups:
             ref = grp[0]
-            if math.hypot(arc.cx - ref.cx, arc.cy - ref.cy) <= tol_mm and abs(arc.radius - ref.radius) <= tol_mm:
+            merge_tol = min(tol_mm, max(1e-7, min(arc.radius, ref.radius) * 1e-3))
+            if math.hypot(arc.cx - ref.cx, arc.cy - ref.cy) <= merge_tol and abs(arc.radius - ref.radius) <= merge_tol:
                 grp.append(arc)
                 placed = True
                 break
@@ -320,10 +323,12 @@ def _merge_coaxial_arcs_into_circles(
 
     for grp in groups:
         ref = grp[0]
-        merged_spans = _merge_angle_intervals_deg([(a.start_angle_deg, a.end_angle_deg) for a in grp])
+        merged_spans = _merge_angle_intervals_deg(
+            [(a.start_angle_deg, a.end_angle_deg) for a in grp], tol_deg=1e-6
+        )
         total_span = sum(hi - lo for lo, hi in merged_spans)
-        if total_span >= 345.0:
-            if not any(math.hypot(c.cx - ref.cx, c.cy - ref.cy) <= tol_mm and abs(c.radius - ref.radius) <= tol_mm for c in merged_circles):
+        if total_span >= 359.999999:
+            if not any(math.hypot(c.cx - ref.cx, c.cy - ref.cy) <= min(tol_mm, max(1e-7, min(c.radius, ref.radius) * 1e-3)) and abs(c.radius - ref.radius) <= min(tol_mm, max(1e-7, min(c.radius, ref.radius) * 1e-3)) for c in merged_circles):
                 merged_circles.append(Circle2D(cx=ref.cx, cy=ref.cy, radius=ref.radius, layer="VISIBLE", is_hole=True))
         else:
             for lo, hi in merged_spans:
@@ -341,12 +346,30 @@ def _merge_coaxial_arcs_into_circles(
     return merged_circles, remaining_arcs
 
 
+def _geometry_config_for_extent(config: DrawingConfig, diagonal: float) -> DrawingConfig:
+    """Keep source-space tolerances proportionate for physically tiny models.
+
+    Fixed 0.1-mm filtering and 0.08-mm hidden-edge buffering can erase
+    an entire submillimetre part. Preserve explicitly tighter settings
+    and never mutate the user's drawing configuration or model units.
+    """
+    if not math.isfinite(diagonal) or diagonal <= 0.0:
+        return config
+    result = copy(config)
+    result.min_edge_length_mm = min(config.min_edge_length_mm, max(1e-7, diagonal * 0.001))
+    result.chordal_deflection_mm = min(config.chordal_deflection_mm, max(1e-7, diagonal * 0.0003))
+    result.visible_overkill_buffer_mm = min(config.visible_overkill_buffer_mm, max(1e-7, diagonal * 0.0008))
+    result.centerline_overshoot_mm = min(config.centerline_overshoot_mm, max(1e-7, diagonal * 0.025))
+    return result
+
+
 def clean_and_overkill_2d_lines(
     visible_lines: List[LineString],
     hidden_lines: List[LineString],
     config: DrawingConfig,
 ) -> Tuple[List[Segment2D], List[Segment2D]]:
     min_len = config.min_edge_length_mm
+    quantization_mm = max(1e-9, min(0.01, min_len * 0.1))
 
     def _dedup_lines(lines: List[LineString]) -> List[LineString]:
         # Fast O(N) quantized endpoint dedup removes duplicate coincident HLR/PolyAlgo edges before unary_union.
@@ -361,8 +384,8 @@ def clean_and_overkill_2d_lines(
                 p1, p2 = coords[0], coords[1]
                 if math.hypot(p2[0] - p1[0], p2[1] - p1[1]) < min_len:
                     continue
-                k1 = (int(round(p1[0] * 100.0)), int(round(p1[1] * 100.0)))
-                k2 = (int(round(p2[0] * 100.0)), int(round(p2[1] * 100.0)))
+                k1 = (int(round(p1[0] / quantization_mm)), int(round(p1[1] / quantization_mm)))
+                k2 = (int(round(p2[0] / quantization_mm)), int(round(p2[1] / quantization_mm)))
                 key = (k1, k2) if k1 <= k2 else (k2, k1)
                 if key in seen_seg:
                     continue
@@ -478,7 +501,7 @@ def _extract_compound_edges_pyocc(
                     loc = circ.Location()
                     r = float(circ.Radius())
                     span_deg = math.degrees(abs(last_u - first_u))
-                    if span_deg >= 355.0:
+                    if span_deg >= 359.999999:
                         circles.append(Circle2D(cx=loc.X(), cy=loc.Y(), radius=r, layer="VISIBLE"))
                     else:
                         p_start = adaptor.Value(first_u)
@@ -607,7 +630,9 @@ def project_three_views(
         _zp = getattr(features_3d, "z_planes", None) or [0.0, 100.0]
         _bbox_3d = (min(_xp), min(_yp), min(_zp), max(_xp), max(_yp), max(_zp))
     _bx0, _by0, _bz0, _bx1, _by1, _bz1 = _bbox_3d
-    _model_diag = max(10.0, math.hypot(math.hypot(_bx1 - _bx0, _by1 - _by0), _bz1 - _bz0))
+    _source_diag = math.hypot(math.hypot(_bx1 - _bx0, _by1 - _by0), _bz1 - _bz0)
+    _model_diag = max(10.0, _source_diag)
+    geometry_config = _geometry_config_for_extent(config, _source_diag)
     _occ_face_count = 0
     _shared_poly_hlr = None
     _shared_poly_meshed = False
@@ -622,6 +647,10 @@ def project_three_views(
         else:
             defl_mesh = max(0.15, min(1.5, _model_diag * 0.0015))
             ang_defl = 0.35
+        # A 0.15-mm tessellation of a 0.3-mm part destroys the
+        # silhouette. Use the real (unclamped) model scale for micro CAD.
+        if 0.0 < _source_diag < 10.0:
+            defl_mesh = min(defl_mesh, max(1e-7, _source_diag * 0.0003))
         if not _shared_poly_meshed:
             try:
                 BRepMesh_IncrementalMesh(occ, defl_mesh, False, ang_defl, True)
@@ -692,7 +721,7 @@ def project_three_views(
         # (no hidden lines, no dimensions); high-res PolyAlgo is 10-30x faster with virtually identical appearance.
         use_poly_for_this_view = (
             use_fast_hlr
-            or _heavy_bspline_shape
+            or (_heavy_bspline_shape and not (not is_iso and _source_diag < 30.0 and _occ_face_count <= 120))
             or (is_iso and (_occ_face_count > 120 or _occ_bsp_edge_count >= 20))
         )
         with occ_locked():
@@ -725,15 +754,19 @@ def project_three_views(
                         hlr_shapes.Rg1LineVCompound(),
                         hlr_shapes.RgNLineVCompound(),
                     ):
-                        lns, crs, acs = _extract_compound_edges_pyocc(comp, config, discretize_circles=is_iso)
+                        lns, crs, acs = _extract_compound_edges_pyocc(comp, geometry_config, discretize_circles=is_iso)
                         vis_lines.extend(lns)
                         raw_circles.extend(crs)
                         raw_arcs.extend(acs)
                 except Exception:
                     vis_lines = []
+                    raw_circles = []
+                    raw_arcs = []
                     hlr_shapes = None
 
-            if use_poly_for_this_view or (is_iso and len(vis_lines) < 6):
+            failed_exact = not use_poly_for_this_view and not (vis_lines or raw_circles or raw_arcs)
+            poly_used = use_poly_for_this_view or failed_exact or (is_iso and len(vis_lines) < 6)
+            if poly_used:
                 # Reuses single pre-meshed HLRBRep_PolyAlgo across views (FAST mode, complex ISO, or fallback)
                 try:
                     poly_hlr = _ensure_poly_hlr(high_precision_iso=(not use_fast_hlr and is_iso))
@@ -742,14 +775,17 @@ def project_three_views(
                     poly_shapes = HLRBRep_PolyHLRToShape()
                     poly_shapes.Update(poly_hlr)
                     for comp in (poly_shapes.VCompound(), poly_shapes.OutLineVCompound(), poly_shapes.Rg1LineVCompound()):
-                        lns, crs, acs = _extract_compound_edges_pyocc(comp, config, discretize_circles=True)
+                        lns, crs, acs = _extract_compound_edges_pyocc(comp, geometry_config, discretize_circles=True)
                         vis_lines.extend(lns)
-                    if (use_fast_hlr or _heavy_bspline_shape) and not is_iso and not skip_hidden_lines:
+                    if not is_iso and not skip_hidden_lines:
                         for comp in (poly_shapes.HCompound(), poly_shapes.OutLineHCompound()):
-                            lns, crs, _acs = _extract_compound_edges_pyocc(comp, config, discretize_circles=True)
+                            lns, crs, _acs = _extract_compound_edges_pyocc(comp, geometry_config, discretize_circles=True)
                             hid_lines.extend(lns)
                     # Preserve analytical Circle2D features for dimensioning when PolyHLR runs on orthographic views
-                    if not is_iso and not raw_circles and features_3d is not None:
+                    if not is_iso and not raw_circles and features_3d is not None and vis_lines:
+                        from shapely.geometry import Point
+                        from shapely.strtree import STRtree
+                        visible_index = STRtree(vis_lines)
                         _vy = (
                             normal[1] * vx[2] - normal[2] * vx[1],
                             normal[2] * vx[0] - normal[0] * vx[2],
@@ -762,13 +798,53 @@ def project_three_views(
                                 _px = _hc[0] * vx[0] + _hc[1] * vx[1] + _hc[2] * vx[2]
                                 _py = _hc[0] * _vy[0] + _hc[1] * _vy[1] + _hc[2] * _vy[2]
                                 if _hf.radius >= 1.0:
-                                    raw_circles.append(Circle2D(cx=_px, cy=_py, radius=float(_hf.radius), is_hole=True))
+                                    rr = float(_hf.radius)
+                                    # Require a full ring of measured visible edges.  A
+                                    # cylindrical feature can be completely hidden in
+                                    # a complex assembly, so never insert it from the
+                                    # 3D feature list alone. The radius-relative cap
+                                    # prevents a neighbouring line from "proving" it.
+                                    tol_v = min(rr * 0.025, max(geometry_config.chordal_deflection_mm * 2.0, min(0.01, geometry_config.min_edge_length_mm)))
+                                    sample = [Point(_px + rr * math.cos(i * math.pi / 24.0),
+                                                    _py + rr * math.sin(i * math.pi / 24.0)) for i in range(48)]
+                                    if all(pt.distance(vis_lines[int(visible_index.nearest(pt))]) <= tol_v for pt in sample):
+                                        raw_circles.append(Circle2D(cx=_px, cy=_py, radius=rr, is_hole=True))
                 except Exception:
                     pass
 
-            if not use_poly_for_this_view and not is_iso and not skip_hidden_lines and hlr_shapes is not None:
+            # PolyHLR may lose *all* visible edges on valid or partially
+            # invalid assemblies. Retry true analytic HLR rather than the old
+            # 100-mm placeholder or rejecting a recoverable projection.
+            if poly_used and not (vis_lines or raw_circles or raw_arcs):
+                try:
+                    hlr = HLRBRep_Algo()
+                    hlr.Add(occ)
+                    hlr.Projector(HLRAlgo_Projector(ax2))
+                    hlr.Update()
+                    hlr.Hide()
+                    hlr_shapes = HLRBRep_HLRToShape(hlr)
+                    recovered_lines, recovered_circles, recovered_arcs = [], [], []
+                    for comp in (
+                        hlr_shapes.VCompound(), hlr_shapes.OutLineVCompound(),
+                        hlr_shapes.Rg1LineVCompound(), hlr_shapes.RgNLineVCompound(),
+                    ):
+                        lns, crs, acs = _extract_compound_edges_pyocc(
+                            comp, geometry_config, discretize_circles=is_iso)
+                        recovered_lines.extend(lns)
+                        recovered_circles.extend(crs)
+                        recovered_arcs.extend(acs)
+                    if recovered_lines or recovered_circles or recovered_arcs:
+                        vis_lines = recovered_lines
+                        raw_circles = recovered_circles
+                        raw_arcs = recovered_arcs
+                        hid_lines = []
+                        poly_used = False
+                except Exception:
+                    pass
+
+            if not poly_used and not is_iso and not skip_hidden_lines and hlr_shapes is not None:
                 for comp in (hlr_shapes.HCompound(), hlr_shapes.OutLineHCompound()):
-                    lns, crs, _acs = _extract_compound_edges_pyocc(comp, config, discretize_circles=True)
+                    lns, crs, _acs = _extract_compound_edges_pyocc(comp, geometry_config, discretize_circles=True)
                     hid_lines.extend(lns)
                     for hc in crs:
                         pts = [
@@ -778,7 +854,7 @@ def project_three_views(
                         hid_lines.append(LineString(pts))
 
         vis_circles, vis_arcs = ([], []) if is_iso else _merge_coaxial_arcs_into_circles(raw_circles, raw_arcs)
-        vis_segs, hid_segs = clean_and_overkill_2d_lines(vis_lines, hid_lines, config)
+        vis_segs, hid_segs = clean_and_overkill_2d_lines(vis_lines, hid_lines, geometry_config)
 
         xs: List[float] = []
         ys: List[float] = []
@@ -789,13 +865,67 @@ def project_three_views(
             xs.extend([c.cx - c.radius, c.cx + c.radius])
             ys.extend([c.cy - c.radius, c.cy + c.radius])
         for a in vis_arcs:
-            xs.extend([a.cx - a.radius, a.cx + a.radius])
-            ys.extend([a.cy - a.radius, a.cy + a.radius])
+            arc_x0, arc_y0, arc_x1, arc_y1 = ccw_arc_extrema(
+                a.cx, a.cy, a.radius, a.start_angle_deg, a.end_angle_deg
+            )
+            xs.extend([arc_x0, arc_x1])
+            ys.extend([arc_y0, arc_y1])
 
-        min_x = min(xs) if xs else 0.0
-        min_y = min(ys) if ys else 0.0
-        max_x = max(xs) if xs else 100.0
-        max_y = max(ys) if ys else 100.0
+        # Exact HLR is the requested mode by default. Poly is an
+        # optimization for complex curves; when its real silhouette span
+        # disagrees with tight main-model BRep extents, bounded complexity
+        # makes a second analytic projection worthwhile. Compare geometry
+        # actually returned by OCCT, never fabricate a missing bound.
+        if (poly_used and not use_fast_hlr and not is_iso and solid_seq == 0
+                and _source_diag >= 30.0 and 0 < _occ_face_count <= 80 and xs and ys):
+            dx,dy,dz=_bx1-_bx0,_by1-_by0,_bz1-_bz0
+            expected = {"FRONT":(dx,dz),"TOP":(dx,dy),"BOTTOM":(dx,dy),
+                        "LEFT":(dy,dz),"RIGHT":(dy,dz)}.get(view_name)
+            if expected:
+                current_delta=max(abs(max(xs)-min(xs)-expected[0]),
+                                  abs(max(ys)-min(ys)-expected[1]))
+                if current_delta > max(0.01,max(expected)*0.0001):
+                    try:
+                        with occ_locked():
+                            exact=HLRBRep_Algo()
+                            exact.Add(occ)
+                            exact.Projector(HLRAlgo_Projector(ax2))
+                            exact.Update()
+                            exact.Hide()
+                            exact_shapes=HLRBRep_HLRToShape(exact)
+                            exact_v, exact_h, exact_c, exact_a = [],[],[],[]
+                            for comp in (exact_shapes.VCompound(),exact_shapes.OutLineVCompound(),
+                                         exact_shapes.Rg1LineVCompound(),exact_shapes.RgNLineVCompound()):
+                                el,ec,ea=_extract_compound_edges_pyocc(comp,geometry_config)
+                                exact_v.extend(el);exact_c.extend(ec);exact_a.extend(ea)
+                            if not skip_hidden_lines:
+                                for comp in (exact_shapes.HCompound(),exact_shapes.OutLineHCompound()):
+                                    el,_,_=_extract_compound_edges_pyocc(comp,geometry_config,discretize_circles=True)
+                                    exact_h.extend(el)
+                        ec,ea=_merge_coaxial_arcs_into_circles(exact_c,exact_a)
+                        ev,eh=clean_and_overkill_2d_lines(exact_v,exact_h,geometry_config)
+                        ex=[q for seg in ev for q in (seg.x1,seg.x2)]
+                        ey=[q for seg in ev for q in (seg.y1,seg.y2)]
+                        for circle in ec:
+                            ex.extend((circle.cx-circle.radius,circle.cx+circle.radius))
+                            ey.extend((circle.cy-circle.radius,circle.cy+circle.radius))
+                        for arc in ea:
+                            x0,y0,x1,y1=ccw_arc_extrema(arc.cx,arc.cy,arc.radius,arc.start_angle_deg,arc.end_angle_deg)
+                            ex.extend((x0,x1));ey.extend((y0,y1))
+                        if ex and ey:
+                            exact_delta=max(abs(max(ex)-min(ex)-expected[0]),abs(max(ey)-min(ey)-expected[1]))
+                            if exact_delta < 0.8*current_delta:
+                                vis_segs,hid_segs,vis_circles,vis_arcs=ev,eh,ec,ea
+                                xs,ys=ex,ey
+                    except Exception:
+                        # Keep measured Poly geometry and expose its extent
+                        # discrepancy instead of substituting a rectangle.
+                        pass
+
+        if not xs or not ys:
+            raise RuntimeError(f"No visible geometry recovered for {view_name} (exact/Poly HLR)")
+        min_x, min_y = min(xs), min(ys)
+        max_x, max_y = max(xs), max(ys)
 
         vis_segs = [Segment2D(s.x1 - min_x, s.y1 - min_y, s.x2 - min_x, s.y2 - min_y, s.layer) for s in vis_segs]
         hid_segs = [Segment2D(s.x1 - min_x, s.y1 - min_y, s.x2 - min_x, s.y2 - min_y, s.layer) for s in hid_segs]
@@ -805,7 +935,7 @@ def project_three_views(
         center_segs: List[Segment2D] = []
         if not is_iso:
             for c in vis_circles:
-                ext = c.radius + config.centerline_overshoot_mm
+                ext = c.radius + min(geometry_config.centerline_overshoot_mm, max(c.radius * 0.5, _source_diag * 0.005))
                 center_segs.append(Segment2D(c.cx - ext, c.cy, c.cx + ext, c.cy, layer="CENTER"))
                 center_segs.append(Segment2D(c.cx, c.cy - ext, c.cx, c.cy + ext, layer="CENTER"))
 
@@ -826,7 +956,7 @@ def project_three_views(
                         ln_2d = math.hypot(ub - ua, vb - va)
                         if ln_2d >= 1.0:
                             ux_2d, uy_2d = (ub - ua) / ln_2d, (vb - va) / ln_2d
-                            ov = config.centerline_overshoot_mm
+                            ov = geometry_config.centerline_overshoot_mm
                             vw_box = max_x - min_x
                             vh_box = max_y - min_y
                             cx_mid = 0.5 * (ua + ub)
