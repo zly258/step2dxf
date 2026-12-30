@@ -672,5 +672,765 @@
       }
     ],
     "attribution": "FreeCAD Parts Library contributors; path history credit: hasecilu"
+  },
+  {
+    "name": "slab_scaffolder",
+    "industry": "building",
+    "source_path": "Architectural Parts/Building Construction/Slab adjustable scaffolder.step",
+    "repo": "FreeCAD/FreeCAD-library",
+    "revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "license": "CC BY 3.0 (FreeCAD library assets)",
+    "license_url": "https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Architectural%20Parts/Building%20Construction/Slab%20adjustable%20scaffolder.step",
+    "metric_units": true,
+    "unit_records": [
+      "SI_UNIT($,.RADIAN.)",
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)"
+    ],
+    "filename": "slab_scaffolder.step",
+    "bytes": 212688,
+    "sha256": "ed718879d163b02d1519620da0e7647880f1e02251903a3778afb4b140611632",
+    "history_url": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Architectural%20Parts/Building%20Construction/Slab%20adjustable%20scaffolder.step",
+    "history": [
+      {
+        "commit": "5d1105126aec8cbfa5e017241179ec72ab657fea",
+        "contributor": "xolotl-hub",
+        "summary": "File and folder organization"
+      }
+    ],
+    "dataset": "industry",
+    "source_license_sha256": "f14f4d7cf4bf40f8f589b6b461a110d849031e2e43958235e018b3763e54b859",
+    "attribution": "xolotl-hub",
+    "note": "Actual unchanged source STEP; independent OCP readback; file declared SI millimetres. Contributor attribution from pinned file history. Source geometry render and DXF preview are test evidence; original model is not redistributed.",
+    "attribution_note": "File-history authors include repository moves; originator is not inferred from a rename. See pinned source/asset license for original credits."
+  },
+  {
+    "name": "glazing_facade",
+    "industry": "building",
+    "source_path": "Architectural Parts/Windows/Glass-skin/Glass skin 6 modules and sliding doors.step",
+    "repo": "FreeCAD/FreeCAD-library",
+    "revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "license": "CC BY 3.0 (FreeCAD library assets)",
+    "license_url": "https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Architectural%20Parts/Windows/Glass-skin/Glass%20skin%206%20modules%20and%20sliding%20doors.step",
+    "metric_units": true,
+    "unit_records": [
+      "SI_UNIT($,.RADIAN.)",
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)"
+    ],
+    "filename": "glazing_facade.step",
+    "bytes": 658628,
+    "sha256": "7ef638842da3546029d5fda1f49bf3e4d378f7db4610ef20ac62a94a8154a3c4",
+    "history_url": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Architectural%20Parts/Windows/Glass-skin/Glass%20skin%206%20modules%20and%20sliding%20doors.step",
+    "history": [
+      {
+        "commit": "6f071a4bab37fff7784092548e6dbff21499b751",
+        "contributor": "WladIMirG",
+        "summary": "INICIO"
+      },
+      {
+        "commit": "2df97c87cc31d6298849397eec6654c502dffc13",
+        "contributor": "yorikvanhavre",
+        "summary": "Fixed wrong folder names"
+      }
+    ],
+    "dataset": "industry",
+    "source_license_sha256": "f14f4d7cf4bf40f8f589b6b461a110d849031e2e43958235e018b3763e54b859",
+    "attribution": "WladIMirG, yorikvanhavre",
+    "note": "Actual unchanged source STEP; independent OCP readback; file declared SI millimetres. Contributor attribution from pinned file history. Source geometry render and DXF preview are test evidence; original model is not redistributed.",
+    "attribution_note": "File-history authors include repository moves; originator is not inferred from a rename. See pinned source/asset license for original credits."
+  },
+  {
+    "name": "elevator_door",
+    "industry": "building",
+    "source_path": "Architectural Parts/Doors/Metal/Elevator doors with trims.step",
+    "repo": "FreeCAD/FreeCAD-library",
+    "revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "license": "CC BY 3.0 (FreeCAD library assets)",
+    "license_url": "https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Architectural%20Parts/Doors/Metal/Elevator%20doors%20with%20trims.step",
+    "metric_units": true,
+    "unit_records": [
+      "SI_UNIT($,.RADIAN.)",
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)"
+    ],
+    "filename": "elevator_door.step",
+    "bytes": 172101,
+    "sha256": "beb20f929426e6d252fb89c5c0f034b0725563c3a8bb38973b1f23732573eda1",
+    "history_url": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Architectural%20Parts/Doors/Metal/Elevator%20doors%20with%20trims.step",
+    "history": [
+      {
+        "commit": "6f071a4bab37fff7784092548e6dbff21499b751",
+        "contributor": "WladIMirG",
+        "summary": "INICIO"
+      },
+      {
+        "commit": "2df97c87cc31d6298849397eec6654c502dffc13",
+        "contributor": "yorikvanhavre",
+        "summary": "Fixed wrong folder names"
+      }
+    ],
+    "dataset": "industry",
+    "source_license_sha256": "f14f4d7cf4bf40f8f589b6b461a110d849031e2e43958235e018b3763e54b859",
+    "attribution": "WladIMirG, yorikvanhavre",
+    "note": "Actual unchanged source STEP; independent OCP readback; file declared SI millimetres. Contributor attribution from pinned file history. Source geometry render and DXF preview are test evidence; original model is not redistributed.",
+    "attribution_note": "File-history authors include repository moves; originator is not inferred from a rename. See pinned source/asset license for original credits."
+  },
+  {
+    "name": "air_conditioner",
+    "industry": "hvac",
+    "source_path": "Architectural Parts/Electric equipment/Air conditionning.stp",
+    "repo": "FreeCAD/FreeCAD-library",
+    "revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "license": "CC BY 3.0 (FreeCAD library assets)",
+    "license_url": "https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Architectural%20Parts/Electric%20equipment/Air%20conditionning.stp",
+    "metric_units": true,
+    "unit_records": [
+      "SI_UNIT($,.RADIAN.)",
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)"
+    ],
+    "filename": "air_conditioner.step",
+    "bytes": 139141,
+    "sha256": "88be10b233b548611d8a9a1459ee986f7b632920bc4c6646011190b7bdd6eb24",
+    "history_url": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Architectural%20Parts/Electric%20equipment/Air%20conditionning.stp",
+    "history": [
+      {
+        "commit": "6f071a4bab37fff7784092548e6dbff21499b751",
+        "contributor": "WladIMirG",
+        "summary": "INICIO"
+      },
+      {
+        "commit": "3e1eef61e977457651812876eda12e8ddf095eaf",
+        "contributor": "yorikvanhavre",
+        "summary": "Added Architectual Parts - Electric equipment - Air conditioning"
+      }
+    ],
+    "dataset": "industry",
+    "source_license_sha256": "f14f4d7cf4bf40f8f589b6b461a110d849031e2e43958235e018b3763e54b859",
+    "attribution": "WladIMirG, yorikvanhavre",
+    "note": "Actual unchanged source STEP; independent OCP readback; file declared SI millimetres. Contributor attribution from pinned file history. Source geometry render and DXF preview are test evidence; original model is not redistributed."
+  },
+  {
+    "name": "chamfered_rect_bend",
+    "industry": "hvac",
+    "source_path": "HVAC/Ducts/Rectangular/Conections/Chamfered_rectangular_bend.step",
+    "repo": "FreeCAD/FreeCAD-library",
+    "revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "license": "CC BY 3.0 (FreeCAD library assets)",
+    "license_url": "https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/HVAC/Ducts/Rectangular/Conections/Chamfered_rectangular_bend.step",
+    "metric_units": true,
+    "unit_records": [
+      "SI_UNIT($,.RADIAN.)",
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)"
+    ],
+    "filename": "chamfered_rect_bend.step",
+    "bytes": 178340,
+    "sha256": "d96ae9f307699a00c39942eca2bc59f06243211b2d38bfd56edb732b1cb1380c",
+    "history_url": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/HVAC/Ducts/Rectangular/Conections/Chamfered_rectangular_bend.step",
+    "history": [
+      {
+        "commit": "6f071a4bab37fff7784092548e6dbff21499b751",
+        "contributor": "WladIMirG",
+        "summary": "INICIO"
+      },
+      {
+        "commit": "9d61a035b8c81e133763920164e14dad93e90998",
+        "contributor": "Francisco-Rosa",
+        "summary": "Added HVAC folder and componentes"
+      }
+    ],
+    "dataset": "industry",
+    "source_license_sha256": "f14f4d7cf4bf40f8f589b6b461a110d849031e2e43958235e018b3763e54b859",
+    "attribution": "WladIMirG, Francisco-Rosa",
+    "note": "Actual unchanged source STEP; independent OCP readback; file declared SI millimetres. Contributor attribution from pinned file history. Source geometry render and DXF preview are test evidence; original model is not redistributed.",
+    "attribution_note": "File-history authors include repository moves; originator is not inferred from a rename. See pinned source/asset license for original credits."
+  },
+  {
+    "name": "circular_reducer_bend",
+    "industry": "hvac",
+    "source_path": "HVAC/Ducts/Circular/Conections/Circular_bend_reduction.step",
+    "repo": "FreeCAD/FreeCAD-library",
+    "revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "license": "CC BY 3.0 (FreeCAD library assets)",
+    "license_url": "https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/HVAC/Ducts/Circular/Conections/Circular_bend_reduction.step",
+    "metric_units": true,
+    "unit_records": [
+      "SI_UNIT($,.RADIAN.)",
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)"
+    ],
+    "filename": "circular_reducer_bend.step",
+    "bytes": 52144,
+    "sha256": "2a6e3c1128ac66f338efbd93718faf568f2228555fd46f9fdff805e17992ffac",
+    "history_url": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/HVAC/Ducts/Circular/Conections/Circular_bend_reduction.step",
+    "history": [
+      {
+        "commit": "6f071a4bab37fff7784092548e6dbff21499b751",
+        "contributor": "WladIMirG",
+        "summary": "INICIO"
+      },
+      {
+        "commit": "9d61a035b8c81e133763920164e14dad93e90998",
+        "contributor": "Francisco-Rosa",
+        "summary": "Added HVAC folder and componentes"
+      }
+    ],
+    "dataset": "industry",
+    "source_license_sha256": "f14f4d7cf4bf40f8f589b6b461a110d849031e2e43958235e018b3763e54b859",
+    "attribution": "WladIMirG, Francisco-Rosa",
+    "note": "Actual unchanged source STEP; independent OCP readback; file declared SI millimetres. Contributor attribution from pinned file history. Source geometry render and DXF preview are test evidence; original model is not redistributed.",
+    "attribution_note": "File-history authors include repository moves; originator is not inferred from a rename. See pinned source/asset license for original credits."
+  },
+  {
+    "name": "dn15_fig130",
+    "industry": "piping",
+    "source_path": "Pipes and tubes/DN15_FIG_130.step",
+    "repo": "FreeCAD/FreeCAD-library",
+    "revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "license": "CC BY 3.0 (FreeCAD library assets)",
+    "license_url": "https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Pipes%20and%20tubes/DN15_FIG_130.step",
+    "metric_units": true,
+    "unit_records": [
+      "SI_UNIT($,.RADIAN.)",
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)"
+    ],
+    "filename": "dn15_fig130.step",
+    "bytes": 117186,
+    "sha256": "7d875129ea1fa0c22bea949189395585a1f019b3e1445e63d901577601871f78",
+    "history_url": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Pipes%20and%20tubes/DN15_FIG_130.step",
+    "history": [
+      {
+        "commit": "5d1105126aec8cbfa5e017241179ec72ab657fea",
+        "contributor": "xolotl-hub",
+        "summary": "File and folder organization"
+      }
+    ],
+    "dataset": "industry",
+    "source_license_sha256": "f14f4d7cf4bf40f8f589b6b461a110d849031e2e43958235e018b3763e54b859",
+    "attribution": "xolotl-hub",
+    "note": "Actual unchanged source STEP; independent OCP readback; file declared SI millimetres. Contributor attribution from pinned file history. Source geometry render and DXF preview are test evidence; original model is not redistributed.",
+    "attribution_note": "File-history authors include repository moves; originator is not inferred from a rename. See pinned source/asset license for original credits."
+  },
+  {
+    "name": "dn15_stamped_flange",
+    "industry": "piping",
+    "source_path": "Pipes and tubes/DN15_Stamped_Flange.step",
+    "repo": "FreeCAD/FreeCAD-library",
+    "revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "license": "CC BY 3.0 (FreeCAD library assets)",
+    "license_url": "https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Pipes%20and%20tubes/DN15_Stamped_Flange.step",
+    "metric_units": true,
+    "unit_records": [
+      "SI_UNIT($,.RADIAN.)",
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)"
+    ],
+    "filename": "dn15_stamped_flange.step",
+    "bytes": 86548,
+    "sha256": "f19ee0e81d9dfac1e491cae243c698e7f74932d8a5521d83e4e62f8baf35f5e5",
+    "history_url": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Pipes%20and%20tubes/DN15_Stamped_Flange.step",
+    "history": [
+      {
+        "commit": "5d1105126aec8cbfa5e017241179ec72ab657fea",
+        "contributor": "xolotl-hub",
+        "summary": "File and folder organization"
+      }
+    ],
+    "dataset": "industry",
+    "source_license_sha256": "f14f4d7cf4bf40f8f589b6b461a110d849031e2e43958235e018b3763e54b859",
+    "attribution": "xolotl-hub",
+    "note": "Actual unchanged source STEP; independent OCP readback; file declared SI millimetres. Contributor attribution from pinned file history. Source geometry render and DXF preview are test evidence; original model is not redistributed.",
+    "attribution_note": "File-history authors include repository moves; originator is not inferred from a rename. See pinned source/asset license for original credits."
+  },
+  {
+    "name": "water_tank_500l",
+    "industry": "piping",
+    "source_path": "Pipes and tubes/Water tank 500L.step",
+    "repo": "FreeCAD/FreeCAD-library",
+    "revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "license": "CC BY 3.0 (FreeCAD library assets)",
+    "license_url": "https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Pipes%20and%20tubes/Water%20tank%20500L.step",
+    "metric_units": true,
+    "unit_records": [
+      "SI_UNIT($,.RADIAN.)",
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)"
+    ],
+    "filename": "water_tank_500l.step",
+    "bytes": 33828,
+    "sha256": "525aabb852549d4a932ddc5826821d1b6d55a441430309c2fc20aae8994d015a",
+    "history_url": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Pipes%20and%20tubes/Water%20tank%20500L.step",
+    "history": [
+      {
+        "commit": "5d1105126aec8cbfa5e017241179ec72ab657fea",
+        "contributor": "xolotl-hub",
+        "summary": "File and folder organization"
+      }
+    ],
+    "dataset": "industry",
+    "source_license_sha256": "f14f4d7cf4bf40f8f589b6b461a110d849031e2e43958235e018b3763e54b859",
+    "attribution": "xolotl-hub",
+    "note": "Actual unchanged source STEP; independent OCP readback; file declared SI millimetres. Contributor attribution from pinned file history. Source geometry render and DXF preview are test evidence; original model is not redistributed.",
+    "attribution_note": "File-history authors include repository moves; originator is not inferred from a rename. See pinned source/asset license for original credits."
+  },
+  {
+    "name": "pvc_tee32",
+    "industry": "piping",
+    "source_path": "Pipes and tubes/PVC Tee 32mm.step",
+    "repo": "FreeCAD/FreeCAD-library",
+    "revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "license": "CC BY 3.0 (FreeCAD library assets)",
+    "license_url": "https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Pipes%20and%20tubes/PVC%20Tee%2032mm.step",
+    "metric_units": true,
+    "unit_records": [
+      "SI_UNIT($,.RADIAN.)",
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)"
+    ],
+    "filename": "pvc_tee32.step",
+    "bytes": 133299,
+    "sha256": "e7c19ecc17d02a0de4c9750195db7784bdab21180f2aaafee10850c3e93cbdc4",
+    "history_url": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Pipes%20and%20tubes/PVC%20Tee%2032mm.step",
+    "history": [
+      {
+        "commit": "5d1105126aec8cbfa5e017241179ec72ab657fea",
+        "contributor": "xolotl-hub",
+        "summary": "File and folder organization"
+      }
+    ],
+    "dataset": "industry",
+    "source_license_sha256": "f14f4d7cf4bf40f8f589b6b461a110d849031e2e43958235e018b3763e54b859",
+    "attribution": "xolotl-hub",
+    "note": "Actual unchanged source STEP; independent OCP readback; file declared SI millimetres. Contributor attribution from pinned file history. Source geometry render and DXF preview are test evidence; original model is not redistributed.",
+    "attribution_note": "File-history authors include repository moves; originator is not inferred from a rename. See pinned source/asset license for original credits."
+  },
+  {
+    "name": "sprocket_18",
+    "industry": "transmission",
+    "source_path": "Mechanical Parts/Chains/Sprocket/ISO 606/Simplex 5x2,5/Sprocket ISO606 simplex 5x2,5 z18.step",
+    "repo": "FreeCAD/FreeCAD-library",
+    "revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "license": "CC BY 3.0 (FreeCAD library assets)",
+    "license_url": "https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Chains/Sprocket/ISO%20606/Simplex%205x2%2C5/Sprocket%20ISO606%20simplex%205x2%2C5%20z18.step",
+    "metric_units": true,
+    "unit_records": [
+      "SI_UNIT($,.RADIAN.)",
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)"
+    ],
+    "filename": "sprocket_18.step",
+    "bytes": 1069767,
+    "sha256": "0d7e7d08803838e942fa79a386f8d543c2edcd1c266c20c184c162af1db90f5f",
+    "history_url": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Chains/Sprocket/ISO%20606/Simplex%205x2%2C5/Sprocket%20ISO606%20simplex%205x2%2C5%20z18.step",
+    "history": [
+      {
+        "commit": "a1b38a5238cbe97ddfe2a43e354f3168dd8a93fe",
+        "contributor": "pysimone",
+        "summary": "Added Sprockets"
+      }
+    ],
+    "dataset": "industry",
+    "source_license_sha256": "f14f4d7cf4bf40f8f589b6b461a110d849031e2e43958235e018b3763e54b859",
+    "attribution": "pysimone",
+    "note": "Actual unchanged source STEP; independent OCP readback; file declared SI millimetres. Contributor attribution from pinned file history. Source geometry render and DXF preview are test evidence; original model is not redistributed."
+  },
+  {
+    "name": "ball_bearing_6201",
+    "industry": "transmission",
+    "source_path": "Mechanical Parts/Bearings/Ball Bearings/6201-2RS_Ball_Bearing.step",
+    "repo": "FreeCAD/FreeCAD-library",
+    "revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "license": "CC BY 3.0 (FreeCAD library assets)",
+    "license_url": "https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Bearings/Ball%20Bearings/6201-2RS_Ball_Bearing.step",
+    "metric_units": true,
+    "unit_records": [
+      "SI_UNIT($,.RADIAN.)",
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)"
+    ],
+    "filename": "ball_bearing_6201.step",
+    "bytes": 20641,
+    "sha256": "7b08a4e32a85f4fa91931b86c2649df99a8ff32a63788565e185883397525298",
+    "history_url": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Bearings/Ball%20Bearings/6201-2RS_Ball_Bearing.step",
+    "history": [
+      {
+        "commit": "084d3b708dd62eb8f4743fd320af565127d93ae2",
+        "contributor": "WaalerThomas",
+        "summary": "Add Ball Bearing 6201-2RS"
+      }
+    ],
+    "dataset": "industry",
+    "source_license_sha256": "f14f4d7cf4bf40f8f589b6b461a110d849031e2e43958235e018b3763e54b859",
+    "attribution": "WaalerThomas",
+    "note": "Actual unchanged source STEP; independent OCP readback; file declared SI millimetres. Contributor attribution from pinned file history. Source geometry render and DXF preview are test evidence; original model is not redistributed."
+  },
+  {
+    "name": "cqrobot_gear_motor",
+    "industry": "transmission",
+    "source_path": "Electrical Parts/Motors/cqrobot_37d/CQRobot_37D_90to1_64CPR.step",
+    "repo": "FreeCAD/FreeCAD-library",
+    "revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "license": "CC BY 3.0 (FreeCAD library assets)",
+    "license_url": "https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Electrical%20Parts/Motors/cqrobot_37d/CQRobot_37D_90to1_64CPR.step",
+    "metric_units": true,
+    "unit_records": [
+      "SI_UNIT($,.RADIAN.)",
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)"
+    ],
+    "filename": "cqrobot_gear_motor.step",
+    "bytes": 70675,
+    "sha256": "f130011fe69d9d654dde69b5e904830d1b6b9c1b1120525751fb5203f26b4581",
+    "history_url": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Electrical%20Parts/Motors/cqrobot_37d/CQRobot_37D_90to1_64CPR.step",
+    "history": [
+      {
+        "commit": "6ca91d1dc7aeedc40d40b4d37e65163b332941db",
+        "contributor": "charles-fox",
+        "summary": "add common parts used in OpenScout robots"
+      }
+    ],
+    "dataset": "industry",
+    "source_license_sha256": "f14f4d7cf4bf40f8f589b6b461a110d849031e2e43958235e018b3763e54b859",
+    "attribution": "charles-fox",
+    "note": "Actual unchanged source STEP; independent OCP readback; file declared SI millimetres. Contributor attribution from pinned file history. Source geometry render and DXF preview are test evidence; original model is not redistributed."
+  },
+  {
+    "name": "schneider_mcb",
+    "industry": "electrical",
+    "source_path": "Electrical Parts/Breakers/Schneider_EZ9F16110_MCB/Schneider_EZ9F16110_MCB.step",
+    "repo": "FreeCAD/FreeCAD-library",
+    "revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "license": "CC BY 3.0 (FreeCAD library assets)",
+    "license_url": "https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Electrical%20Parts/Breakers/Schneider_EZ9F16110_MCB/Schneider_EZ9F16110_MCB.step",
+    "metric_units": true,
+    "unit_records": [
+      "SI_UNIT($,.RADIAN.)",
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)"
+    ],
+    "filename": "schneider_mcb.step",
+    "bytes": 117417,
+    "sha256": "58325292174a9bdb2d1d7397c930e6c5230701db28e7b55f7f85e33cdf79c604",
+    "history_url": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Electrical%20Parts/Breakers/Schneider_EZ9F16110_MCB/Schneider_EZ9F16110_MCB.step",
+    "history": [
+      {
+        "commit": "6ca91d1dc7aeedc40d40b4d37e65163b332941db",
+        "contributor": "charles-fox",
+        "summary": "add common parts used in OpenScout robots"
+      }
+    ],
+    "dataset": "industry",
+    "source_license_sha256": "f14f4d7cf4bf40f8f589b6b461a110d849031e2e43958235e018b3763e54b859",
+    "attribution": "charles-fox",
+    "note": "Actual unchanged source STEP; independent OCP readback; file declared SI millimetres. Contributor attribution from pinned file history. Source geometry render and DXF preview are test evidence; original model is not redistributed."
+  },
+  {
+    "name": "switching_power_supply",
+    "industry": "electrical",
+    "source_path": "Electrical Parts/Power Supplies/Switching power supply/Switching power supply.step",
+    "repo": "FreeCAD/FreeCAD-library",
+    "revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "license": "CC BY 3.0 (FreeCAD library assets)",
+    "license_url": "https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Electrical%20Parts/Power%20Supplies/Switching%20power%20supply/Switching%20power%20supply.step",
+    "metric_units": true,
+    "unit_records": [
+      "SI_UNIT($,.RADIAN.)",
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)"
+    ],
+    "filename": "switching_power_supply.step",
+    "bytes": 2548513,
+    "sha256": "62fc3f33f51a56efaef6eee5bc565b77fcf1831a33a36c34c74c3dafddb0e04e",
+    "history_url": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Electrical%20Parts/Power%20Supplies/Switching%20power%20supply/Switching%20power%20supply.step",
+    "history": [
+      {
+        "commit": "61e6ac291549673c1b287db507c004a519eb69fd",
+        "contributor": "riqueenz",
+        "summary": "Add Switching power supply"
+      }
+    ],
+    "dataset": "industry",
+    "source_license_sha256": "f14f4d7cf4bf40f8f589b6b461a110d849031e2e43958235e018b3763e54b859",
+    "attribution": "riqueenz",
+    "note": "Actual unchanged source STEP; independent OCP readback; file declared SI millimetres. Contributor attribution from pinned file history. Source geometry render and DXF preview are test evidence; original model is not redistributed."
+  },
+  {
+    "name": "rj45_led_connector",
+    "industry": "electrical",
+    "source_path": "Electronics Parts/Connectors/Ethernet-connectors/rj45-ethernet-PCB-with-leds.step",
+    "repo": "FreeCAD/FreeCAD-library",
+    "revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "license": "CC BY 3.0 (FreeCAD library assets)",
+    "license_url": "https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Electronics%20Parts/Connectors/Ethernet-connectors/rj45-ethernet-PCB-with-leds.step",
+    "metric_units": true,
+    "unit_records": [
+      "SI_UNIT($,.RADIAN.)",
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)"
+    ],
+    "filename": "rj45_led_connector.step",
+    "bytes": 219201,
+    "sha256": "1c430c2abe7df54f29d923e5e92e44ced0508bc61c06973bae3b51f862ae8ed9",
+    "history_url": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Electronics%20Parts/Connectors/Ethernet-connectors/rj45-ethernet-PCB-with-leds.step",
+    "history": [
+      {
+        "commit": "a001c4de1a483245d14f2eed2237697059cca0f3",
+        "contributor": "hasecilu",
+        "summary": "Organization of the '00 electronic-components' folder"
+      }
+    ],
+    "dataset": "industry",
+    "source_license_sha256": "f14f4d7cf4bf40f8f589b6b461a110d849031e2e43958235e018b3763e54b859",
+    "attribution": "hasecilu",
+    "note": "Actual unchanged source STEP; independent OCP readback; file declared SI millimetres. Contributor attribution from pinned file history. Source geometry render and DXF preview are test evidence; original model is not redistributed.",
+    "attribution_note": "File-history authors include repository moves; originator is not inferred from a rename. See pinned source/asset license for original credits."
+  },
+  {
+    "name": "gnss_antenna",
+    "industry": "instrumentation",
+    "source_path": "Electronics Parts/Antennas/Antenna-GNSS-STA-901A.step",
+    "repo": "FreeCAD/FreeCAD-library",
+    "revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "license": "CC BY 3.0 (FreeCAD library assets)",
+    "license_url": "https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Electronics%20Parts/Antennas/Antenna-GNSS-STA-901A.step",
+    "metric_units": true,
+    "unit_records": [
+      "SI_UNIT($,.RADIAN.)",
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)"
+    ],
+    "filename": "gnss_antenna.step",
+    "bytes": 1450113,
+    "sha256": "7ab4b1aee81aa551ff15ac2b98aa766b1f847799977d5d1ca717a4f012557fe8",
+    "history_url": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Electronics%20Parts/Antennas/Antenna-GNSS-STA-901A.step",
+    "history": [
+      {
+        "commit": "cb682f03fe3a5fa080067787e13eac0e6c4c7719",
+        "contributor": "ondras12345",
+        "summary": "Add STA-901A GNSS antenna model"
+      }
+    ],
+    "dataset": "industry",
+    "source_license_sha256": "f14f4d7cf4bf40f8f589b6b461a110d849031e2e43958235e018b3763e54b859",
+    "attribution": "ondras12345",
+    "note": "Actual unchanged source STEP; independent OCP readback; file declared SI millimetres. Contributor attribution from pinned file history. Source geometry render and DXF preview are test evidence; original model is not redistributed."
+  },
+  {
+    "name": "maxsonar_mb1010",
+    "industry": "instrumentation",
+    "source_path": "Sensors/Ultrasonic Sensors/MaxSonar/MB1010/MaxSonar-MB1010.step",
+    "repo": "FreeCAD/FreeCAD-library",
+    "revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "license": "CC BY 3.0 (FreeCAD library assets)",
+    "license_url": "https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Sensors/Ultrasonic%20Sensors/MaxSonar/MB1010/MaxSonar-MB1010.step",
+    "metric_units": true,
+    "unit_records": [
+      "SI_UNIT($,.RADIAN.)",
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)"
+    ],
+    "filename": "maxsonar_mb1010.step",
+    "bytes": 40778,
+    "sha256": "88d6e1b6d8c6155b6f850c9adff4ccebf86256948a4d9ed9a23a37c14902c4c7",
+    "history_url": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Sensors/Ultrasonic%20Sensors/MaxSonar/MB1010/MaxSonar-MB1010.step",
+    "history": [
+      {
+        "commit": "71fae7e9bd207078f3dc27efadd7a02da7e2efee",
+        "contributor": "charles-fox",
+        "summary": "add sensors and laptop"
+      }
+    ],
+    "dataset": "industry",
+    "source_license_sha256": "f14f4d7cf4bf40f8f589b6b461a110d849031e2e43958235e018b3763e54b859",
+    "attribution": "charles-fox",
+    "note": "Actual unchanged source STEP; independent OCP readback; file declared SI millimetres. Contributor attribution from pinned file history. Source geometry render and DXF preview are test evidence; original model is not redistributed."
+  },
+  {
+    "name": "printer_hotend",
+    "industry": "manufacturing",
+    "source_path": "Electrical Parts/Hotend/hotend-3d-printer.step",
+    "repo": "FreeCAD/FreeCAD-library",
+    "revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "license": "CC BY 3.0 (FreeCAD library assets)",
+    "license_url": "https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Electrical%20Parts/Hotend/hotend-3d-printer.step",
+    "metric_units": true,
+    "unit_records": [
+      "SI_UNIT($,.RADIAN.)",
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)"
+    ],
+    "filename": "printer_hotend.step",
+    "bytes": 389087,
+    "sha256": "4987bfe7a21765f26d6fd9ec0a0292e66f221c4eb06af11c9bc330c6fbf7e01a",
+    "history_url": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Electrical%20Parts/Hotend/hotend-3d-printer.step",
+    "history": [
+      {
+        "commit": "6f071a4bab37fff7784092548e6dbff21499b751",
+        "contributor": "WladIMirG",
+        "summary": "INICIO"
+      },
+      {
+        "commit": "f5bd465640714c0eacc7f3044a3b4c9a21b36f61",
+        "contributor": "fran6t",
+        "summary": "Add hotend 3d printer based on e3d"
+      }
+    ],
+    "dataset": "industry",
+    "source_license_sha256": "f14f4d7cf4bf40f8f589b6b461a110d849031e2e43958235e018b3763e54b859",
+    "attribution": "WladIMirG, fran6t",
+    "note": "Actual unchanged source STEP; independent OCP readback; file declared SI millimetres. Contributor attribution from pinned file history. Source geometry render and DXF preview are test evidence; original model is not redistributed."
+  },
+  {
+    "name": "cable_chain_link",
+    "industry": "manufacturing",
+    "source_path": "Mechanical Parts/cable-chain-links/cable-chain-link-25_5x16x12_5mm.step",
+    "repo": "FreeCAD/FreeCAD-library",
+    "revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "license": "CC BY 3.0 (FreeCAD library assets)",
+    "license_url": "https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/cable-chain-links/cable-chain-link-25_5x16x12_5mm.step",
+    "metric_units": true,
+    "unit_records": [
+      "SI_UNIT($,.RADIAN.)",
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)"
+    ],
+    "filename": "cable_chain_link.step",
+    "bytes": 129765,
+    "sha256": "67794f37286e4ed2b7af09c7350f3ff6a24cd83fc7901d88b2da29a8c799bf29",
+    "history_url": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/cable-chain-links/cable-chain-link-25_5x16x12_5mm.step",
+    "history": [
+      {
+        "commit": "6f071a4bab37fff7784092548e6dbff21499b751",
+        "contributor": "WladIMirG",
+        "summary": "INICIO"
+      },
+      {
+        "commit": "08f4c41e15396cf5e7904997cb3713bd9c763378",
+        "contributor": "Obijuan",
+        "summary": "cable chain link 25.5 x 16 x 12.5mm added"
+      }
+    ],
+    "dataset": "industry",
+    "source_license_sha256": "f14f4d7cf4bf40f8f589b6b461a110d849031e2e43958235e018b3763e54b859",
+    "attribution": "WladIMirG, Obijuan",
+    "note": "Actual unchanged source STEP; independent OCP readback; file declared SI millimetres. Contributor attribution from pinned file history. Source geometry render and DXF preview are test evidence; original model is not redistributed."
+  },
+  {
+    "name": "pedal_water_pump",
+    "industry": "water/agriculture",
+    "source_path": "Pump (Bicycle Pump) .step",
+    "repo": "Teog-DesignTeam/Locally-made-Pedal-Driven-Pump",
+    "revision": "a1470bc6370dc8790fa9ce6f08d16ddde9f423de",
+    "license": "CERN-OHL-S-2.0 hardware (README calls it weak; LICENSE file is Strong)",
+    "license_url": "https://github.com/Teog-DesignTeam/Locally-made-Pedal-Driven-Pump/blob/a1470bc6370dc8790fa9ce6f08d16ddde9f423de/LICENSE_CERN_OHL_S_V2.txt",
+    "source_url": "https://raw.githubusercontent.com/Teog-DesignTeam/Locally-made-Pedal-Driven-Pump/a1470bc6370dc8790fa9ce6f08d16ddde9f423de/Pump%20%28Bicycle%20Pump%29%20.step",
+    "metric_units": true,
+    "unit_records": [
+      "SI_UNIT($,.METRE.)",
+      "SI_UNIT($,.RADIAN.)",
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.KILO.,.GRAM.)",
+      "SI_UNIT(.MILLI.,.METRE.)"
+    ],
+    "filename": "pedal_water_pump.step",
+    "bytes": 4614183,
+    "sha256": "9e8e325a0708405ccd997416eac11a0ddce524079ba09572da4c95293b4b2416",
+    "history_url": "https://github.com/Teog-DesignTeam/Locally-made-Pedal-Driven-Pump/commits/a1470bc6370dc8790fa9ce6f08d16ddde9f423de/Pump%20%28Bicycle%20Pump%29%20.step",
+    "history": [
+      {
+        "commit": "7285354b59f04a01b1565b15e9489bf9669af773",
+        "contributor": "Teog-DesignTeam",
+        "summary": "Add files via upload"
+      }
+    ],
+    "dataset": "industry",
+    "source_license_sha256": "253ad3f89603e728abfa60c36fbcaf8225cf55c1eab12725f19fb3d74d647f3a",
+    "attribution": "Teog-DesignTeam",
+    "note": "Actual unchanged source STEP; independent OCP readback; file declared SI millimetres. Contributor attribution from pinned file history. Source geometry render and DXF preview are test evidence; original model is not redistributed."
+  },
+  {
+    "name": "pinbot_chassis",
+    "industry": "mechanical assembly",
+    "source_path": "chassis/260627-Pinbot-chassis-180-assembly.step",
+    "repo": "Pinbot-factory/pinbot-mechanical",
+    "revision": "cf7d60f32d797ec3000f145864ad165eadb6aadf",
+    "license": "CERN-OHL-S-2.0",
+    "license_url": "https://github.com/Pinbot-factory/pinbot-mechanical/blob/cf7d60f32d797ec3000f145864ad165eadb6aadf/LICENSE.txt",
+    "source_url": "https://raw.githubusercontent.com/Pinbot-factory/pinbot-mechanical/cf7d60f32d797ec3000f145864ad165eadb6aadf/chassis/260627-Pinbot-chassis-180-assembly.step",
+    "metric_units": true,
+    "unit_records": [
+      "SI_UNIT($,.RADIAN.)",
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)"
+    ],
+    "filename": "pinbot_chassis.step",
+    "bytes": 2667619,
+    "sha256": "3fd9c7b5a9d9b0cb2d35d4edf967b59723bc250149c148660cbcb0e0ffac4b88",
+    "history_url": "https://github.com/Pinbot-factory/pinbot-mechanical/commits/cf7d60f32d797ec3000f145864ad165eadb6aadf/chassis/260627-Pinbot-chassis-180-assembly.step",
+    "history": [
+      {
+        "commit": "730de4271dff5d42660bf082d5814b7ec11faf00",
+        "contributor": "Atarity",
+        "summary": "initial commit"
+      }
+    ],
+    "dataset": "industry",
+    "source_license_sha256": "80b3c74490022dc3f5dc9b8c22aa6808744d2f84e3d8cae76a78702010a3139b",
+    "attribution": "Atarity",
+    "note": "Actual unchanged source STEP; independent OCP readback; file declared SI millimetres. Contributor attribution from pinned file history. Source geometry render and DXF preview are test evidence; original model is not redistributed."
+  },
+  {
+    "name": "pinbot_cradle",
+    "industry": "mechanical assembly",
+    "source_path": "cradle/260627-Pinbot-cradle-180-blank-assembly.step",
+    "repo": "Pinbot-factory/pinbot-mechanical",
+    "revision": "cf7d60f32d797ec3000f145864ad165eadb6aadf",
+    "license": "CERN-OHL-S-2.0",
+    "license_url": "https://github.com/Pinbot-factory/pinbot-mechanical/blob/cf7d60f32d797ec3000f145864ad165eadb6aadf/LICENSE.txt",
+    "source_url": "https://raw.githubusercontent.com/Pinbot-factory/pinbot-mechanical/cf7d60f32d797ec3000f145864ad165eadb6aadf/cradle/260627-Pinbot-cradle-180-blank-assembly.step",
+    "metric_units": true,
+    "unit_records": [
+      "SI_UNIT($,.RADIAN.)",
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)"
+    ],
+    "filename": "pinbot_cradle.step",
+    "bytes": 2459287,
+    "sha256": "20051a5a4d7006e7aae45721ae8fcb30e58f7f939ced39e7cb920990a604d7d3",
+    "history_url": "https://github.com/Pinbot-factory/pinbot-mechanical/commits/cf7d60f32d797ec3000f145864ad165eadb6aadf/cradle/260627-Pinbot-cradle-180-blank-assembly.step",
+    "history": [
+      {
+        "commit": "730de4271dff5d42660bf082d5814b7ec11faf00",
+        "contributor": "Atarity",
+        "summary": "initial commit"
+      }
+    ],
+    "dataset": "industry",
+    "source_license_sha256": "80b3c74490022dc3f5dc9b8c22aa6808744d2f84e3d8cae76a78702010a3139b",
+    "attribution": "Atarity",
+    "note": "Actual unchanged source STEP; independent OCP readback; file declared SI millimetres. Contributor attribution from pinned file history. Source geometry render and DXF preview are test evidence; original model is not redistributed."
   }
 ]

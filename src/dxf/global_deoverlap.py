@@ -62,7 +62,7 @@ def build_visible_geometry_index(placed_views: Dict[str, Any], sagitta: float = 
     return geoms, (STRtree(geoms) if geoms else None)
 
 
-def _label_rect(text: str, position: Tuple[float, float], text_h: float, width_factor: float, vertical: bool) -> Rect2D:
+def _label_rect(text: str, position: Tuple[float, float], text_h: float, width_factor: float, vertical: bool, native_linear: bool = False) -> Rect2D:
     from dxf.auto_dimension import estimate_gb_text_width
 
     clean = re.sub(r"\\[^;]+;|[{}]", "", str(text or "")).strip() or "00"
@@ -70,6 +70,13 @@ def _label_rect(text: str, position: Tuple[float, float], text_h: float, width_f
     # width factor, diameter/angle glyph normalization and center anchor.
     w = max(text_h * 0.7, estimate_gb_text_width(clean, text_h, width_factor) * 1.2)
     h = text_h * 1.05
+    # ezdxf's native DIMENSION anonymous block uses MTEXT glyph metrics,
+    # not the compatibility TEXT width factor. A vertical four-character
+    # dimension can otherwise overlap a neighbour although the planner
+    # considers both labels clear. Reserve its measured font envelope.
+    if native_linear:
+        w = max(w, estimate_gb_text_width(clean, text_h, 1.0) * 1.4)
+        h = max(h, text_h * 1.35)
     bw, bh = (h, w) if vertical else (w, h)
     tx, ty = map(float, position)
     return (tx - 0.52 * bw, ty - 0.52 * bh, tx + 0.52 * bw, ty + 0.52 * bh)
@@ -77,7 +84,10 @@ def _label_rect(text: str, position: Tuple[float, float], text_h: float, width_f
 
 def _label_rects(dim: Any, text_h: float, width_factor: float = 0.8) -> list[Rect2D]:
     vertical = getattr(dim, "kind", "") == "LINEAR_V"
-    out = [_label_rect(dim.text, dim.text_pos, text_h, width_factor, vertical)]
+    kind = getattr(dim, "kind", "")
+    h = text_h * 1.15 if kind == "DATUM_SYMBOL" else text_h
+    out = [_label_rect(dim.text, dim.text_pos, h, width_factor, vertical,
+                       native_linear=kind in ("LINEAR_H", "LINEAR_V"))]
     if getattr(dim, "sub_text", ""):
         out.append(_label_rect(dim.sub_text, dim.sub_text_pos, text_h, width_factor, False))
     return out

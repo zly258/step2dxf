@@ -1167,6 +1167,49 @@ def plan_all_dimensions(
                     best_side = min(pref, key=lambda s_k: dists[s_k] + 0.08 * len(sides[s_k]))
                     sides[best_side].append((tx, ty, seq_no))
 
+                # A dense assembly can have more BOM occurrences than
+                # the entire view perimeter can label at a legible size.
+                # Never compress slots below the text-based minimum gap.
+                # Keep all BOM rows and all orthographic dimensions; reserve
+                # the overview callouts for larger source occurrences first.
+                # Coverage/omitted item IDs are disclosed by result_json.
+                ylo = max(safe_frame_rect[1] + 6.0*S, pv.min_y - 4.0*S)
+                yhi = min(safe_frame_rect[3] - 7.0*S, pv.max_y + 4.0*S)
+                xlo = max(safe_frame_rect[0] + 6.0*S, pv.min_x + 4.0*S)
+                xhi = min(safe_frame_rect[2] - shelf_len - 4.0*S, pv.max_x - shelf_len - 2.0*S)
+                def capacity(lo, hi, gap):
+                    return max(0, math.floor((hi-lo)/gap) + 1) if hi >= lo else 0
+                cap = {side: (capacity(ylo,yhi,9.5*S) if side in ("LEFT","RIGHT")
+                              else capacity(xlo,xhi,max(14.0*S,shelf_len+5.5*S)))
+                       if side in avail_sides else 0
+                       for side in sides}
+                # Moderate spill can still fit additional rows using the
+                # existing final de-occlusion search. Do not discard valid
+                # item coverage merely because the first perimeter row is
+                # full. Rebalance when one-row capacity suffices; only switch
+                # to a disclosed partial overview for extreme overload (more
+                # than three full perimeter rows).
+                total_slots = sum(cap.values())
+                severe_overload = n_total > 3 * max(1, total_slots)
+                if (total_slots >= n_total or severe_overload) and any(
+                        len(sides[side]) > cap[side] for side in sides):
+                    part_priority = {}
+                    for item in model.bom_items:
+                        ext = [max(0.0,item.bbox[j+3]-item.bbox[j]) for j in range(3)]
+                        part_priority[item.seq] = (max(ext), math.prod(ext))
+                    sides = {side: [] for side in sides}
+                    for tx,ty,sn in sorted(raw_pts, key=lambda t: (
+                            -part_priority[t[2]][0],-part_priority[t[2]][1],t[2])):
+                        nx = (tx-iso_cx)/max(1.0,0.5*iso_w)
+                        ny = (ty-iso_cy)/max(1.0,0.5*iso_h)
+                        dist = {"LEFT":1.0+nx,"RIGHT":1.0-nx,
+                                "BOTTOM":1.0+ny,"TOP":1.0-ny}
+                        free = [side for side in avail_sides if len(sides[side]) < cap[side]]
+                        if not free:
+                            break
+                        side = min(free,key=lambda k: dist[k]+0.35*len(sides[k])/max(1,cap[k]))
+                        sides[side].append((tx,ty,sn))
+
                 # Step 2: Build uniformly-spaced aligned slots on each side + 2-opt uncrossing
                 def _uniform_slots(vals: List[float], lo_lim: float, hi_lim: float, min_gap: float) -> List[float]:
                     k = len(vals)

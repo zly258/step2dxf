@@ -31,6 +31,23 @@ def result_to_json_dict(res: ConversionResult) -> Dict[str, Any]:
         delta=tuple(abs(a-b) for a,b in zip(span,target))
         projection_checks.append({"view":name,"expected_extent_mm":list(target),
                                   "projected_extent_mm":list(span),"absolute_delta_mm":list(delta)})
+    bom_item_ids = {int(item.seq) for item in res.model.bom_items} if res.model.is_assembly else set()
+    tagged_item_ids = set()
+    for d in res.dimension_blocks:
+        if d.get("dimType") != "DATUM_SYMBOL":
+            continue
+        try:
+            tagged_item_ids.add(int(d["text"]))
+        except (KeyError, ValueError, TypeError):
+            continue
+    tagged_item_ids &= bom_item_ids
+    coverage = None
+    if bom_item_ids:
+        omitted = sorted(bom_item_ids - tagged_item_ids)
+        coverage = {"total_bom_items": len(bom_item_ids), "annotated_bom_items": len(tagged_item_ids),
+                    "annotated_item_ids": sorted(tagged_item_ids), "unannotated_item_ids": omitted,
+                    "complete": not omitted,
+                    "note": "Overview only; unannotated BOM items require detail/subassembly drawings or manual callouts." if omitted else "All BOM item IDs have an overview callout."}
     sheet_dict: Dict[str, Any] = {
         "dxf_file": str(res.dxf_file),
         "preview_png": str(res.preview_png) if res.preview_png else None,
@@ -50,6 +67,7 @@ def result_to_json_dict(res: ConversionResult) -> Dict[str, Any]:
         "weight_kg": res.model.total_weight_kg,
         "engineering_metadata_note": "Material, weight, technical requirements and tolerances may be template assumptions; verify against source documentation before manufacturing.",
         "layout_geometry_conflicts": layout_conflicts,
+        "bom_annotation_coverage": coverage,
         "projection_extent_checks": projection_checks,
         "forbidden_zones_mm": [list(z) for z in res.forbidden_zones],
         "views": list(res.placed_views.keys()),

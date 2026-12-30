@@ -159,3 +159,68 @@ def test_enlarged_drawing_export_preserves_actual_model_space_text_height(tmp_pa
         doc=ezdxf.readfile(p)
         text=next(iter(doc.modelspace().query("TEXT")))
         assert abs(text.dxf.height-0.0175)<=1e-6
+
+
+def test_native_dimension_keeps_subthreshold_collision_avoidance_shift(tmp_path):
+    import ezdxf
+    from dxf.layer_dxf_writer import GbDxfDocumentAdapter, compile_dimensions_to_adapter
+    for mode in ("COMPAT_R12", "NATIVE_R2010"):
+        cfg=DrawingConfig(dimscale=1.0,scale_label="1:1",dxf_export_mode=mode)
+        d=PlannedDimension("*D1","FRONT","LINEAR_H","38",38,
+                           x1=161.3,y1=302.3,x2=199.3,y2=302.3,
+                           dim_line_coord=344.0968,text_pos=(171.18,347.4157))
+        adapter=GbDxfDocumentAdapter(cfg)
+        compile_dimensions_to_adapter(adapter,[d],cfg)
+        file=tmp_path/(mode+".dxf")
+        adapter.save_dxf(file)
+        doc=ezdxf.readfile(file)
+        native=next(iter(doc.modelspace().query("DIMENSION")))
+        assert abs(native.get_measurement()-38.0)<1e-5
+        assert abs(native.dxf.text_midpoint.x-171.18)<1e-3
+        assert abs(native.dxf.text_midpoint.y-347.4157)<1e-3
+
+
+def test_native_font_envelope_covers_measured_four_character_dimension():
+    from dxf.global_deoverlap import _label_rects
+    d=PlannedDimension("*D1","FRONT","LINEAR_V","12.5",12.5,text_pos=(10,20))
+    r = _label_rects(d,5.952,0.8)[0]
+    # Actual ezdxf rendered envelope from independent DXF readback:
+    # 5.952-mm MTEXT is 7.6503 x 16.3491 mm when vertical.
+    assert r[2]-r[0]>=7.6503
+    assert r[3]-r[1]>=16.3491
+
+
+def test_dense_iso_balloons_do_not_compress_unlimited_occurrences():
+    from core.models import LoadedStepModel,SolidPartSpec
+    cfg=DrawingConfig()
+    cfg.dimscale=1.0
+    cfg.enable_roughness_symbols=False
+    cfg.enable_gdt_annotations=False
+    cfg.enable_bom_balloons=True
+    cfg.dim_enable_avoidance=True
+    views=_layout()
+    views.placed_views.clear()
+    views.placed_views["ISO"]=PlacedView2D(view_name="ISO",offset_x=120,offset_y=100,
+        bbox_sheet=(120,100,200,180),model_width=80,model_height=80,
+        visible_segments=[Segment2D(120,100,200,100),Segment2D(200,100,200,180),
+                          Segment2D(200,180,120,180),Segment2D(120,180,120,100)])
+    items=[SolidPartSpec(i,"P"+str(i),"P"+str(i),bbox=(i%8,i//8,0,i%8+1,i//8+1,1))
+           for i in range(1,161)]
+    # Major source component should be selected first, despite high ID.
+    items[-1].bbox=(0,0,0,20,20,20)
+    model=LoadedStepModel("mock.step","T","T","",None,(0,0,0,20,20,20),items,0.)
+    ds=plan_all_dimensions(views,FeatureSummary3D(),cfg,model=model,dim_mode="ASSEMBLY")
+    tags=[int(d.text) for d in ds if d.kind=="DATUM_SYMBOL"]
+    assert 0<len(tags)<len(items)
+    assert len(tags)==len(set(tags))
+    assert 160 in tags
+    assert len(model.bom_items)==160
+
+    # An ordinary assembly that needs additional de-occlusion rows must
+    # keep its full item coverage; the severe-overload overview gate is
+    # not a generic annotation-deletion mechanism.
+    model.bom_items=items[:35]
+    moderate=plan_all_dimensions(views,FeatureSummary3D(),cfg,model=model,dim_mode="ASSEMBLY")
+    moderate_tags=[int(d.text) for d in moderate if d.kind=="DATUM_SYMBOL"]
+    assert len(moderate_tags)==35
+    assert set(moderate_tags)==set(range(1,36))

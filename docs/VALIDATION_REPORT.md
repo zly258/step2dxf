@@ -1,8 +1,90 @@
 # 真实公开 STEP 工程出图验证报告
 
+本报告覆盖两个不同的真实公制 STEP 数据集，累计 **60 个 SHA256 不重复源模型**。新增跨行业数据集为本次最终候选实测；较早 37 个模型的结果单独保留，未假称已全部用本次候选重新测试。原始 STEP 和 DXF 不随仓库分发；[来源、许可证、贡献者与哈希](validation_sources.json)及[实际独立读回数据](validation_results.json)可复核。
+
+## 跨行业实测：23 个新模型
+
+建筑设施、暖通、工业管道、机械传动、电气电子、仪表、制造设备、农业水利和机械装配共 9 个用途族。最大建筑模型长 7,498 mm、35 个实体；脚踏泵整机 355 个实体、4,963 个 BRep 面；底盘 47 个实体、1,296 面。均为公开源 CAD，不是自造块或尺寸变体凑数。
+
+| 实际检测 | 更改前 | 最终候选 |
+|---|---:|---:|
+| 180 秒上限内实际生成 DXF | 23/23 | 23/23 |
+| ezdxf 结构错误 | 0 | 0 |
+| 正交跨度符合源相关诊断限 | 22/23 | 23/23 |
+| 文字压可见轮廓 | 4 | 0 |
+| 文字重叠对 | 2,809 | 0 |
+| 文字、轮廓、纸框组合诊断无冲突 | 15/23 | 23/23 |
+| 源 BRep 有效、投影/文字/图框合格、实际尺寸验证、件号覆盖完整的组合诊断 | 14/23 | **20/23** |
+
+最终输出的 **273/273 个原生线性尺寸**从 DXF 定义端点独立重测，均与计划坐标及显示舍入一致，最大测量记录差 2.27×10⁻¹³ mm。所有图的可见/隐藏/CENTER层精确重复线均为 0，实际正交跨度最大差 0.03030 mm。18 个图具有隐藏层实体；大型装配默认不显示隐藏线，不能据此视为制造图全面验证。文字检查不等于所有引线交叉、尺寸覆盖或 GD&T 认证。
+
+### 基于真实失败的修正
+
+- 保留自动标注已经规划好的小位移，原生 DXF 导出不再悄悄回到尺寸中点；用真实 MTEXT 字体包络规划横、纵尺寸。CQRobot 电机、RJ45、脚手架等文字重叠，以及玻璃幕墙、Pinbot 等压线均消除。
+- 对紧凑且受控复杂度的精确模式 Poly HLR 使用源短边约束精度。GNSS 天线顶视图跨度差 0.0713/0.0357 mm → 0/0 mm；保留 44、44、40.8 mm 三个总尺寸，旧 8 个线性尺寸中的另外 5 个不再自动生成，细部尺寸覆盖仍须人工核查。更复杂丝杠不强制无限加密。
+- **大装配件号容量控制：** 脚踏水泵原来 355 个件号与 24 个原生线性尺寸导致 2,803 对文字冲突和 1 个压轮廓。仅件号需求超过三倍可用外围槽容量才降级为部分总览，普通适中拥挤继续全局避让且不删件号。最终根据实际可用外围/间距优先保留 22 个主要件号、全部 24 个线性尺寸和实际 DXF 中的完整 355 行 BOM，重叠与压轮廓均为 0。JSON 明确列出 333 个未标件号，图纸汇总栏注明部分标注；此图仅为总览，必须拆分子装配/详图补齐件号，未计入完整组合通过。相同 180 秒预算下基线 161.5s，候选 162.0s；最终严重超量分支再次实测 92.6s，件号覆盖、全部尺寸记录和视图布置完全一致，独立读回仍无冲突。这些是并发条件不同的观测值，不是隔离性能基准。
+
+### 真实图形对比
+
+左侧从原始 STEP 独立读取 BRep 并以深度缓冲渲染，右侧为最终 CLI 真实工程图预览；相应 DXF 已独立读回，不使用渲染生成的虚构图纸。源文件信用与许可见每个条目的源清单。
+
+| 案例 | 原模型与实际出图 |
+|---|---|
+| 六模块玻璃幕墙 | [![六模块玻璃幕墙](images/public-validation/industry_glazing_facade.jpg)](images/public-validation/industry_glazing_facade.jpg) |
+| DN15 FIG130 管件 | [![DN15 FIG130 管件](images/public-validation/industry_dn15_fig130.jpg)](images/public-validation/industry_dn15_fig130.jpg) |
+| ISO 606 链轮 | [![ISO 606 链轮](images/public-validation/industry_sprocket_18.jpg)](images/public-validation/industry_sprocket_18.jpg) |
+| CQRobot 减速电机 | [![CQRobot 减速电机](images/public-validation/industry_cqrobot_gear_motor.jpg)](images/public-validation/industry_cqrobot_gear_motor.jpg) |
+| Schneider 微型断路器 | [![Schneider 微型断路器](images/public-validation/industry_schneider_mcb.jpg)](images/public-validation/industry_schneider_mcb.jpg) |
+| STA-901A GNSS 天线 | [![STA-901A GNSS 天线](images/public-validation/industry_gnss_antenna.jpg)](images/public-validation/industry_gnss_antenna.jpg) |
+| 3D 打印机热端 | [![3D 打印机热端](images/public-validation/industry_printer_hotend.jpg)](images/public-validation/industry_printer_hotend.jpg) |
+| Pinbot 机械底盘 | [![Pinbot 机械底盘](images/public-validation/industry_pinbot_chassis.jpg)](images/public-validation/industry_pinbot_chassis.jpg) |
+| 脚踏水泵整机 | [![脚踏水泵整机](images/public-validation/industry_pedal_water_pump.jpg)](images/public-validation/industry_pedal_water_pump.jpg) |
+| 脚踏泵件号容量前后对比 | [![脚踏泵件号容量前后对比](images/public-validation/industry_pedal_capacity_comparison.jpg)](images/public-validation/industry_pedal_capacity_comparison.jpg) |
+
+### 逐模型实测结果
+
+| 用途族 | 来源模型 | 实体/面 | 原生线性尺寸 | 件号覆盖 | 组合诊断 | 实测秒 |
+|---|---|---:|---:|---:|---|---:|
+| 暖通 | [空调机](https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/Architectural%20Parts/Electric%20equipment/Air%20conditionning.stp) | 1/41 | 7 | — | 通过 | 14.3 |
+| 机械传动 | [6201-2RS 轴承](https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Bearings/Ball%20Bearings/6201-2RS_Ball_Bearing.step) | 1/16 | 3 | — | 通过 | 15.9 |
+| 制造设备 | [拖链链节](https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/cable-chain-links/cable-chain-link-25_5x16x12_5mm.step) | 1/29 | 9 | — | 通过 | 17.8 |
+| 暖通 | [倒角矩形风管弯头](https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/HVAC/Ducts/Rectangular/Conections/Chamfered_rectangular_bend.step) | 2/52 | 3 | 2/2 | 通过 | 8.2 |
+| 暖通 | [变径圆风管弯头](https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/HVAC/Ducts/Circular/Conections/Circular_bend_reduction.step) | 4/16 | 10 | 4/4 | 通过 | 15.5 |
+| 机械传动 | [CQRobot 减速电机](https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/Electrical%20Parts/Motors/cqrobot_37d/CQRobot_37D_90to1_64CPR.step) | 12/74 | 16 | 12/12 | 通过 | 8.1 |
+| 工业管道 | [DN15 FIG130 管件](https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/Pipes%20and%20tubes/DN15_FIG_130.step) | 1/10 | 7 | — | 通过 | 38.2 |
+| 工业管道 | [DN15 冲压法兰](https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/Pipes%20and%20tubes/DN15_Stamped_Flange.step) | 1/19 | 12 | — | 通过 | 17.9 |
+| 建筑设施 | [电梯门及门套](https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/Architectural%20Parts/Doors/Metal/Elevator%20doors%20with%20trims.step) | 6/50 | 15 | 6/6 | 通过 | 14.6 |
+| 建筑设施 | [六模块玻璃幕墙](https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/Architectural%20Parts/Windows/Glass-skin/Glass%20skin%206%20modules%20and%20sliding%20doors.step) | 35/210 | 15 | 35/35 | 通过 | 19.6 |
+| 仪器传感 | [STA-901A GNSS 天线](https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/Electronics%20Parts/Antennas/Antenna-GNSS-STA-901A.step) | 1/179 | 3 | — | 通过 | 29.4 |
+| 仪器传感 | [MB1010 测距仪](https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/Sensors/Ultrasonic%20Sensors/MaxSonar/MB1010/MaxSonar-MB1010.step) | 1/14 | 4 | — | 通过 | 13.2 |
+| 农业水利 | [脚踏水泵整机](https://github.com/Teog-DesignTeam/Locally-made-Pedal-Driven-Pump/blob/a1470bc6370dc8790fa9ce6f08d16ddde9f423de/Pump%20%28Bicycle%20Pump%29%20.step) | 355/4963 | 24 | 22/355 | 部分件号覆盖 | 162.0 |
+| 机械装配 | [Pinbot 机械底盘](https://github.com/Pinbot-factory/pinbot-mechanical/blob/cf7d60f32d797ec3000f145864ad165eadb6aadf/chassis/260627-Pinbot-chassis-180-assembly.step) | 47/1296 | 25 | 47/47 | 通过 | 76.5 |
+| 机械装配 | [Pinbot 托架装配](https://github.com/Pinbot-factory/pinbot-mechanical/blob/cf7d60f32d797ec3000f145864ad165eadb6aadf/cradle/260627-Pinbot-cradle-180-blank-assembly.step) | 22/2150 | 18 | 22/22 | 输入BRep无效 | 39.7 |
+| 制造设备 | [3D 打印机热端](https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/Electrical%20Parts/Hotend/hotend-3d-printer.step) | 1/129 | 14 | — | 通过 | 13.3 |
+| 工业管道 | [PVC 32 三通](https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/Pipes%20and%20tubes/PVC%20Tee%2032mm.step) | 1/25 | 13 | — | 通过 | 19.2 |
+| 电气电子 | [带灯 RJ45 接头](https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/Electronics%20Parts/Connectors/Ethernet-connectors/rj45-ethernet-PCB-with-leds.step) | 1/75 | 4 | — | 通过 | 9.7 |
+| 电气电子 | [Schneider 微型断路器](https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/Electrical%20Parts/Breakers/Schneider_EZ9F16110_MCB/Schneider_EZ9F16110_MCB.step) | 5/104 | 11 | 5/5 | 通过 | 10.5 |
+| 建筑设施 | [楼板可调脚手架](https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/Architectural%20Parts/Building%20Construction/Slab%20adjustable%20scaffolder.step) | 1/31 | 24 | — | 通过 | 21.1 |
+| 机械传动 | [ISO 606 链轮](https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Chains/Sprocket/ISO%20606/Simplex%205x2%2C5/Sprocket%20ISO606%20simplex%205x2%2C5%20z18.step) | 1/133 | 9 | — | 通过 | 21.4 |
+| 电气电子 | [开关电源](https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/Electrical%20Parts/Power%20Supplies/Switching%20power%20supply/Switching%20power%20supply.step) | 9/1573 | 16 | 9/9 | 输入BRep无效 | 64.2 |
+| 工业管道 | [500 L 储水罐](https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/Pipes%20and%20tubes/Water%20tank%20500L.step) | 1/13 | 11 | — | 通过 | 17.0 |
+
+### 仍存在的限制
+
+- Pinbot 托架和开关电源输入 BRep 无效，虽然生成了 DXF 且本组布局/投影诊断通过，仍只列为参考，不计组合通过。
+- 脚踏水泵只生成总览，BOM 全保留但件号覆盖不完整。需要自动拆分详图、完整件号覆盖和引线交叉专项校验。
+- 五个旧案例定向复验：微型真空泵、光学相机、KP08 轴承座原文字冲突消除；件号保留完整（7/7、30/30、35/35）。方圆过渡的源跨度偏差约 7.073 mm 仍未解决；丝杠本次实际重新出 DXF，最大正交跨度差约 0.153 mm，仍未通过。不伪造补线或放宽阈值。
+- 默认材料、按密度估算的重量、技术要求和粗糙度是模板可编辑假设，不是实际厂家材料或工程审批数据（尤其幕墙/塑料/电子装配）。
+
+### 回归与复验
+
+全仓 193 项测试：**191 通过，2 项失败**。两项均为旧发布脚本问题：EXE 用户手册 staging、`clean_temp_artifacts` 签名；未修改无关发行逻辑。新增原生小位移、文本包络及密集件号容量的回归。每个实际 DXF 独立读回，源诊断限仍为 max(0.0002, min(0.05, 0.1% 源跨度)) mm。详细结果及旧案例再测在验证数据中。
+
+## 较早的独立公开数据集（37个模型）
+
 本报告使用 37 个 SHA256 不重复的公开公制 STEP 文件，其中 28 个新增；包含泵、电机、气缸、轴承座、联轴器、齿带轮、机械加工件、工业风管、传感器和大型工作台装配。不是程序自造的简单块。公制声明、确切来源、许可、贡献者出处和哈希见 [来源清单](validation_sources.json)；逐实例实际结果和独立读取明细见 [验证数据](validation_results.json)。原始 STEP 和 DXF 文件不随仓库分发。
 
-## 最终结果
+### 最终结果
 
 - **35/37 生成实际 DXF；新增 26/28。** 工业 Racor 和 Mekanika 23.97 MB 工作台在 180 秒有限预算内未完成，不计成功。
 - 35 个写出的 DXF 结构审计均为 0 错误。240 个原生线性尺寸使用真实 DXF 定义端点重测，全部与计划定义点一致，最大记录误差 2.85×10⁻¹³ mm，显示标签全部处在其数值舍入范围内。
@@ -10,7 +92,7 @@
 - 33/35 正交跨度落在源大小相关的诊断限内。独立源 BRep、几何跨度、文字/图框诊断交集为 **28 个**；这不是制造级图纸验收。
 - 针对 26 个原版和候选都生成的新增文件，在相同检测方法下文字压轮廓 6→1，文字重叠 82→2。原版部分“生成成功”实际上含空视图，因此不把原版返回码直接当作有效出图。
 
-## 真实对比
+### 真实对比
 
 | 零件 / 装配 | 实际前后对比 |
 |---|---|
@@ -23,20 +105,20 @@
 
 图片来自真实 CLI 计算后的图纸预览，所有候选 DXF 都另行读取核验；NIST 源图是独立 OpenCASCADE 剖分渲染。截图中的模板材质、质量、技术要求、粗糙度等为可编辑模板内容，不代表原厂家认证。
 
-## 几何及标注改进
+### 几何及标注改进
 
 - 准确处理截断圆弧范围和真实半径箭头，抑制没有来源证据的螺纹/深度/均布/倒角定义。
 - 主模型使用精确分析包围盒；若所有实际可见几何恢复失败则返回明确错误，不再生成 100×100mm 假空视图。微尺寸适配真实弦差、边长、中心线及 20:1 / 50:1 / 100:1 / 200:1 合理放大；真实模型不缩放。R2010 与 R12 保存后实际文字高度回读一致，避免固定 0.2mm 模型字号令微型标注放大。
 - 真正按同层、相同序列化端点去除可见/隐藏重复线；保留不同可见性。整图多视图避让和统一多列 BOM 布局保留原始标注定义点。
 - Poly 投影为空时尝试实际 Exact HLR。严格 EXACT 设置下，仅低复杂度主模型的真实 Poly 跨度偏差显著时作 Exact 重试，实际恢复轮廓跨度改善才采用。
 
-## 关键未验收情况
+### 关键未验收情况
 
 NIST 加工件真实精确范围 6.22665×4.12498×4.23832mm，旧候选主视图偏差 0.071/0.035mm，最终记录精度下三个正交跨度一致。NIST part02 源声明 mm、精确范围约 0.282×0.117×0.052mm；旧版 LEFT 伪造空图，候选恢复后使用 200:1 放大和真实总体尺寸，源本身无效，仅参考。编码电机源本身无效（13实体/241面），旧版四视图均为空却返回成功；真实 Exact 回退恢复 23.2×19×65mm 主/俯/左跨度，但多体装配默认关闭隐藏线，不算完整制造图。
 
 HVAC 半径过渡误差 0.118→0.010mm，矩圆弯头 0.270→0.004mm。方圆过渡 FRONT/TOP 仍差 7.073mm；螺纹丝杠 FRONT/TOP/LEFT 仍差约 0.124/0.041/0.153mm，两件明确未通过几何跨度诊断。没有填充假轮廓。大型工作台源读回也超时，无法确认拓扑；保留失败，不缩减成简单替代模型。
 
-## 逐例结果
+### 逐例结果
 
 | 真实来源 | 源实体 | 诊断状态 | 实际DXF最大跨度差(mm) | 压轮廓/文字重叠/轮廓穿线/文字穿线/越框 | 原生线性尺寸 | 秒(实际并发) |
 |---|---:|---|---:|---|---:|---:|
@@ -78,7 +160,7 @@ HVAC 半径过渡误差 0.118→0.010mm，矩圆弯头 0.270→0.004mm。方圆�
 | [transverse_duct_bend](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/HVAC/Ducts/Rectangular_circular/Rectangular_circular_bend.step) | 2 | 诊断通过 | 0.003993 | 0/0/0/0/0 | 8 | 9.538 |
 | [vslot_extrusion](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Mountings/2020_V-slot_Al_extrusion/2020x50_V_slot_profile-Part.step) | 1 | 诊断通过 | 4.974e-14 | 0/0/0/0/0 | 6 | 4.444 |
 
-## 验证方法及复现
+### 验证方法及复现
 
 独立使用 OCP STEPControl_Reader + BRepBndLib.AddOptimal_s 读取源边界，并检查 BRep 拓扑；再使用 ezdxf 真实读取写出的 DXF，按 LINE/ARC/CIRCLE 真实几何分配正交视图、计算源尺寸差；使用真实文字矩形、Shapely 采样轮廓和表/框实际边线检查重叠。诊断限为 max(0.0002, min(0.05, 0.1% 源跨度)) mm，仅用于检测明显异常，不是公差或认证。文字近边擦过容差 0.25 纸面mm、两字框交面积超过较小字框 15% 记重叠，实际 CAD 字体与轮廓可略异。
 

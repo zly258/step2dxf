@@ -2430,15 +2430,10 @@ def serialize_gb_dxf_via_ezdxf(
                 tm_pt = (float(dblk["textMidPoint"]["x"]), float(dblk["textMidPoint"]["y"])) if "textMidPoint" in dblk else dl_pt
                 rot = float(dblk.get("rotationDeg", 0.0))
                 disp_txt = str(dblk.get("displayText", dblk.get("text", "")) or "").replace("\r", " ").replace("\n", " ")
-                # Only pass custom `location` when text was genuinely pulled out/staggered from midpoint;
-                # otherwise omit `location` so AutoCAD/ZWCAD aligns all chain dimensions razor-straight!
-                span_d = math.hypot(dp2[0] - dp1[0], dp2[1] - dp1[1])
-                mid_x_d = 0.5 * (dp1[0] + dp2[0])
-                mid_y_d = 0.5 * (dp1[1] + dp2[1])
-                if d_type == "LINEAR_H":
-                    is_pulled = (abs(tm_pt[0] - mid_x_d) > max(0.38 * span_d, 2.5 * S)) or (abs(tm_pt[1] - (dl_pt[1] + (config.text_gap_mm + config.text_height_mm * 0.52) * S)) > 0.65 * config.text_height_mm * S)
-                else:
-                    is_pulled = (abs(tm_pt[1] - mid_y_d) > max(0.38 * span_d, 2.5 * S)) or (abs(tm_pt[0] - (dl_pt[0] - (config.text_gap_mm + config.text_height_mm * 0.52) * S)) > 0.65 * config.text_height_mm * S)
+                # The planner has already selected a geometry-safe position.
+                # Re-centering even small legitimate shifts here can overlap
+                # adjacent dimensions (especially short steps beside totals).
+                # Respect the explicit planned midpoint during native rendering.
                 dim_kwargs: Dict[str, Any] = {
                     "base": dl_pt,
                     "p1": dp1,
@@ -2449,7 +2444,7 @@ def serialize_gb_dxf_via_ezdxf(
                     "override": dict(dimstyle_attribs),
                     "dxfattribs": {"layer": d_lyr},
                 }
-                if is_pulled:
+                if "textMidPoint" in dblk:
                     dim_kwargs["location"] = tm_pt
                 dim_ent = msp.add_linear_dim(**dim_kwargs)
                 dim_ent.render()

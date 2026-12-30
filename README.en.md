@@ -14,7 +14,7 @@
 
 **STEP2DXF** turns STEP parts and assemblies into editable engineering drawings using OpenCASCADE hidden-line removal, orthographic and isometric views, automatic dimensions, and assembly bills of materials. Use the desktop workbench or batch-convert models through the CLI.
 
-**Independent public engineering validation:** [Final report, sources and limitations](./docs/VALIDATION_REPORT.en.md). Includes DXF readback, source extent and annotation diagnostics, with failures disclosed.
+**Independent public engineering validation:** [Final report, sources and limitations](./docs/VALIDATION_REPORT.en.md). Covers public CAD across building facilities, HVAC, piping, electrical and mechanical equipment, including hundreds-solid assemblies. Compare source geometry with actual drawings, native-DXF readback and annotation diagnostics; failures and partial BOM callout coverage are disclosed.
 
 ## Real output: from model to drawing
 

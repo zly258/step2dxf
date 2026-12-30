@@ -420,7 +420,7 @@ class TestCommercialFeatures(unittest.TestCase):
 
     def test_13_dimension_dimscale_matches_sheet_scale_and_aligned_text(self):
         """Verify native DIMENSION entities receive exact DIMSCALE matching scale_label (e.g. 1:2 -> 2.0)
-        and omit manual location override on aligned normal dimensions."""
+        and preserve the planner-selected native text midpoint without changing measurement."""
         import dxf.layer_dxf_writer as ldw
         from types import SimpleNamespace
 
@@ -478,9 +478,15 @@ class TestCommercialFeatures(unittest.TestCase):
                 self.assertTrue(len(recorded_dims) >= 5)
                 for dk in recorded_dims:
                     self.assertAlmostEqual(dk["override"]["dimscale"], 2.0, places=3)
-                # Majority of normal chain dims must omit manual `location` so CAD aligns them cleanly
-                aligned_cnt = sum(1 for dk in recorded_dims if "location" not in dk)
-                self.assertGreaterEqual(aligned_cnt, len(recorded_dims) // 2)
+                # Preserve the exact planned position, including small collision-
+                # avoidance shifts, rather than silently recentering on export.
+                planned = {(round(float(d["defPoint1"]["x"]),4), round(float(d["defPoint1"]["y"]),4),
+                            round(float(d["defPoint2"]["x"]),4), round(float(d["defPoint2"]["y"]),4)):
+                           (float(d["textMidPoint"]["x"]),float(d["textMidPoint"]["y"]))
+                           for d in res.dimension_blocks if d.get("dimType") in ("LINEAR_H","LINEAR_V")}
+                for dk in recorded_dims:
+                    p1,p2=dk["p1"],dk["p2"]
+                    self.assertEqual(dk["location"],planned[tuple(round(float(v),4) for v in (*p1,*p2))])
         finally:
             ldw.ezdxf = orig_ez
 

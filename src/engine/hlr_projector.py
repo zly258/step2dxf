@@ -97,7 +97,7 @@ def _compute_step_file_signature(
     det_r = float(getattr(config, "detail_b_radius_mm", 0.0) or 0.0)
     det_s = float(getattr(config, "detail_b_scale", 2.0) or 2.0)
     h.update(
-        f"::hlr_v21::{hlr_m}::{int(bool(skip_hidden_lines))}::{config.angular_deflection_rad:.4f}::{config.chordal_deflection_mm:.4f}::{config.min_edge_length_mm:.4f}"
+        f"::hlr_v22::{hlr_m}::{int(bool(skip_hidden_lines))}::{config.angular_deflection_rad:.4f}::{config.chordal_deflection_mm:.4f}::{config.min_edge_length_mm:.4f}"
         f"::{config.hatch_pattern}::{config.hatch_angle_deg:.1f}::{config.hatch_pitch_mm:.2f}"
         f"::{iso_d}::{sec_r:.3f}::{sec_dir}::{sec_mode}::{det_cx:.3f}::{det_cy:.3f}::{det_r:.1f}::{det_s:.2f}".encode("utf-8")
     )
@@ -647,8 +647,18 @@ def project_three_views(
         else:
             defl_mesh = max(0.15, min(1.5, _model_diag * 0.0015))
             ang_defl = 0.35
-        # A 0.15-mm tessellation of a 0.3-mm part destroys the
-        # silhouette. Use the real (unclamped) model scale for micro CAD.
+        # Orthographic Poly fallback serves dimensional drawings in
+        # requested EXACT mode; sphere/helix cross-section precision must
+        # not be based on the longest model diagonal. Bound tessellation
+        # by the shortest nonzero *source* extent for compact components
+        # and slender parts. Large assemblies and explicit FAST retain
+        # their existing cost/quality contract.
+        _positive_spans = [d for d in (_bx1-_bx0, _by1-_by0, _bz1-_bz0) if d > 1e-7]
+        if not use_fast_hlr and not high_precision_iso and 0.0 < _source_diag <= 400 and 0 < _occ_face_count <= 200 and _positive_spans:
+            shortest = min(_positive_spans)
+            defl_mesh = min(defl_mesh, max(1e-7, min(0.02, shortest * 0.00035)))
+            ang_defl = min(ang_defl, 0.15)
+        # For micro CAD preserve precision even when FAST/ISO is explicitly chosen.
         if 0.0 < _source_diag < 10.0:
             defl_mesh = min(defl_mesh, max(1e-7, _source_diag * 0.0003))
         if not _shared_poly_meshed:

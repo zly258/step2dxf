@@ -440,8 +440,17 @@ def draw_gb_sheet_border_and_title_block(
             sum_cy = y_sum_bot + summary_bar_h * 0.5
             w_val_clean = str(tb_attrs.get("WEIGHT", "--")).replace("kg", "").strip()
             uniform_bom_h = min(h_bom, 2.8 * S, bom_row_h * 0.44, hdr_h * 0.40, summary_bar_h * 0.40)
+            summary_title = std_spec.bom_summary_title
+            if model and model.is_assembly and getattr(config,"enable_bom_balloons",True):
+                ids = {str(item.seq) for item in model.bom_items}
+                tags = {str(d.get("text")) for d in getattr(writer,"dimension_blocks",[])
+                        if d.get("dimType") == "DATUM_SYMBOL"} & ids
+                if len(tags) < len(ids):
+                    summary_title = (f"明细表（件号 {len(tags)}/{len(ids)}，部分标注）"
+                                     if std_code == "GB" else
+                                     f"BOM (tags {len(tags)}/{len(ids)}; partial)")
             writer.add_text(
-                std_spec.bom_summary_title,
+                summary_title,
                 0.5 * (tb_x + split_sum_x),
                 sum_cy,
                 height=uniform_bom_h,
