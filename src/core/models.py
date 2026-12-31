@@ -28,6 +28,9 @@ class SolidPartSpec:
     remark: str = ""
     bbox: Tuple[float, float, float, float, float, float] = (0.0, 0.0, 0.0, 100.0, 100.0, 100.0)
     part_shape: Any = None
+    # Exact XCAF product-name match at the original solid occurrence location.
+    source_product_name: str = ""
+    source_product_path: Tuple[str, ...] = ()
 
 
 @dataclass
@@ -81,6 +84,8 @@ class LoadedStepModel:
             remark=part_spec.remark,
             bbox=part_spec.bbox,
             part_shape=part_spec.part_shape,
+            source_product_name=part_spec.source_product_name,
+            source_product_path=part_spec.source_product_path,
         )
         return LoadedStepModel(
             file_path=f"{self.file_path}#part_{part_spec.seq}",
@@ -170,6 +175,9 @@ class ProjectedView2D:
     arcs: List[Arc2D] = field(default_factory=list)
     bbox_2d: Tuple[float, float, float, float] = (0.0, 0.0, 100.0, 100.0)
     break_info: Optional[Dict[str, Any]] = None
+    # Native ISO HLR visible-edge points keyed by the original occurrence ID.
+    # None means this view has no per-occurrence native evidence.
+    source_solid_anchors: Optional[Dict[int, Tuple[float, float]]] = None
 
     @property
     def hatch_segments(self) -> List[Segment2D]:
@@ -199,6 +207,9 @@ class PlacedView2D:
     circles: List[Circle2D] = field(default_factory=list)
     arcs: List[Arc2D] = field(default_factory=list)
     break_info: Optional[Dict[str, Any]] = None
+    # Native ISO HLR visible-edge points keyed by the original occurrence ID.
+    # None means this view has no per-occurrence native evidence.
+    source_solid_anchors: Optional[Dict[int, Tuple[float, float]]] = None
 
     @property
     def hatch_segments(self) -> List[Segment2D]:

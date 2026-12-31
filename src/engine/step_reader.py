@@ -439,6 +439,24 @@ def _occ_volume_mm3(shape: Any) -> float:
         return float(props.Mass())
 
 
+def _native_occurrence_volume(shape: Any, cache: dict) -> float:
+    """Same topology, orientation and exact linear transform: translation
+    cannot change volume. Never group distinct geometry by rounded dimensions.
+    """
+    try:
+        matrix = shape.Location().Transformation().VectorialPart()
+        linear = tuple(matrix.Value(i, j) for i in (1, 2, 3) for j in (1, 2, 3))
+        key = (shape.TShape(), linear, shape.Orientation())
+        previous = cache.get(key)
+        if previous and shape.IsPartner(previous[0]):
+            return previous[1]
+    except Exception:
+        return _occ_volume_mm3(shape)
+    volume = _occ_volume_mm3(shape)
+    cache[key] = (shape, volume)
+    return volume
+
+
 def _has_valid_faces_or_solids(shape: Any) -> bool:
     with occ_locked():
         if shape is None or shape.IsNull():
@@ -457,46 +475,135 @@ def _extract_solids(main_shape: Any) -> List[Any]:
     return solids
 
 
+def _native_product_labels(document: Any, solids: List[Any]) -> List[Tuple[str, Tuple[str, ...]]]:
+    """Associate XCAF product definitions only with exact native occurrences.
+
+    No file-order assumptions: repeated prototype shapes can occupy distinct
+    world transforms. An ambiguous same-location duplicate is left unnamed.
+    """
+    from OCP.XCAFDoc import XCAFDoc_DocumentTool
+    from OCP.TDF import TDF_Label
+    from OCP.TDataStd import TDataStd_Name
+    from OCP.TopLoc import TopLoc_Location
+    from OCP.collections import Sequence_TDF_Label
+
+    tool = XCAFDoc_DocumentTool.ShapeTool_s(document.Main())
+    roots = Sequence_TDF_Label()
+    tool.GetFreeShapes(roots)
+    records: Dict[int, List[Tuple[Any, str, Tuple[str, ...]]]] = {}
+
+    def visit(label: Any, location: Any, path: Tuple[str, ...], depth: int = 0) -> None:
+        if depth > 256:
+            return
+        if tool.IsReference_s(label):
+            referred = TDF_Label()
+            if tool.GetReferredShape_s(label, referred):
+                visit(referred, location * tool.GetLocation_s(label), path, depth + 1)
+            return
+        attrib = TDataStd_Name()
+        name = attrib.Get().ToExtString().strip() if label.FindAttribute(TDataStd_Name.GetID_s(), attrib) else ""
+        next_path = path + (name,) if name else path
+        children = Sequence_TDF_Label()
+        if tool.GetComponents_s(label, children) and children.Length():
+            for idx in range(1, children.Length() + 1):
+                visit(children.Value(idx), location, next_path, depth + 1)
+            return
+        shape = tool.GetShape_s(label)
+        if shape.IsNull():
+            return
+        for solid in _extract_solids(shape.Moved(location)):
+            records.setdefault(hash(solid), []).append((solid, name, next_path))
+
+    for idx in range(1, roots.Length() + 1):
+        visit(roots.Value(idx), TopLoc_Location(), ())
+    native_buckets: Dict[int, List[Any]] = {}
+    for solid in solids:
+        native_buckets.setdefault(hash(solid), []).append(solid)
+    labels = []
+    for solid in solids:
+        key = hash(solid)
+        candidates = [(name, path) for other, name, path in records.get(key, ()) if solid.IsSame(other)]
+        native_matches = sum(solid.IsSame(other) for other in native_buckets[key])
+        labels.append(candidates[0] if len(candidates) == 1 and native_matches == 1 else ("", ()))
+    return labels
+
+
+def _read_native_with_product_labels(path: Path) -> Tuple[Any, List[Tuple[str, Tuple[str, ...]]]]:
+    """One native transfer, keeping its exact shape order and optional XCAF labels."""
+    from OCP.STEPCAFControl import STEPCAFControl_Reader
+    from OCP.TDocStd import TDocStd_Document
+    from OCP.TCollection import TCollection_ExtendedString
+    reader = STEPCAFControl_Reader()
+    for option in ("Color", "Layer", "Props", "GDT", "Meta", "Mat", "SHUO", "View"):
+        setter = getattr(reader, f"Set{option}Mode", None)
+        if setter is not None:
+            setter(False)
+    reader.SetNameMode(True)
+    if reader.ReadFile(str(path)) != IFSelect_RetDone:
+        return None, []
+    document = TDocStd_Document(TCollection_ExtendedString("MDTV-XCAF"))
+    if not reader.Transfer(document):
+        return None, []
+    shape = reader.Reader().OneShape()
+    if not _has_valid_faces_or_solids(shape):
+        return None, []
+    try:
+        labels = _native_product_labels(document, _extract_solids(shape))
+    except Exception:
+        _LOG.debug("Unable to associate STEP product labels; preserving native geometry without guessed identities", exc_info=True)
+        labels = []
+    return shape, labels
+
+
 def _load_native_occ_shape(path_obj: Path) -> Tuple[Optional[Any], List[Any]]:
-    """Load `TopoDS_Shape` and decomposed `TopoDS_Solid` list via OpenCASCADE `STEPControl_Reader`."""
+    """Transfer native geometry with exact product labels if available.
+
+    External CAD never falls back to guessed text geometry. A CAF metadata/API
+    failure can fall back to the original STEPControl transfer, but its source
+    names then remain unverified.
+    """
     if not HAS_NATIVE_PYOCC:
         return None, []
     tmp_path: Optional[Path] = None
+
+    def read(path: Path) -> Tuple[Any, List[Any]]:
+        with occ_locked():
+            try:
+                shape, labels = _read_native_with_product_labels(path)
+                if shape is not None:
+                    return shape, labels
+            except Exception:
+                _LOG.debug("STEP CAF metadata transfer unavailable; using native STEPControl", exc_info=True)
+            reader = STEPControl_Reader()
+            if reader.ReadFile(str(path)) == IFSelect_RetDone:
+                reader.TransferRoots()
+                shape = reader.OneShape()
+                if _has_valid_faces_or_solids(shape):
+                    return shape, []
+        return None, []
+
     try:
-        path_is_ascii = True
         try:
             str(path_obj).encode("ascii")
+            path_is_ascii = True
         except UnicodeEncodeError:
             path_is_ascii = False
-
         if path_is_ascii:
-            with occ_locked():
-                reader = STEPControl_Reader()
-                status = reader.ReadFile(str(path_obj))
-                if status == IFSelect_RetDone:
-                    reader.TransferRoots()
-                    main_shape = reader.OneShape()
-                    if _has_valid_faces_or_solids(main_shape):
-                        return main_shape, _extract_solids(main_shape)
+            shape, labels = read(path_obj)
+            if shape is not None:
+                return shape, labels
 
-        # Copy to an ASCII temp path without holding the OCC lock (plain file I/O).
         fd, tmp_name = tempfile.mkstemp(suffix=".stp", prefix="step2dxf_occ_")
         import os
+        import shutil
         os.close(fd)
         tmp_path = Path(tmp_name)
-        tmp_path.write_bytes(path_obj.read_bytes())
-        with occ_locked():
-            reader = STEPControl_Reader()
-            status = reader.ReadFile(str(tmp_path))
-            if status == IFSelect_RetDone:
-                reader.TransferRoots()
-                main_shape = reader.OneShape()
-                if _has_valid_faces_or_solids(main_shape):
-                    return main_shape, _extract_solids(main_shape)
+        shutil.copyfile(path_obj, tmp_path)
+        return read(tmp_path)
     except Exception:
         _LOG.debug("Native STEP read/transfer exception", exc_info=True)
     finally:
-        if tmp_path is not None and tmp_path.exists():
+        if tmp_path is not None:
             try:
                 tmp_path.unlink(missing_ok=True)
             except Exception:
@@ -612,13 +719,20 @@ def _build_model_from_occ(
     occ_main: Any,
     factor: float,
     step_text: str,
+    source_labels: Optional[List[Tuple[str, Tuple[str, ...]]]] = None,
 ) -> LoadedStepModel:
+    original_shape = occ_main
     occ_main = _ensure_occ_shape_in_mm(occ_main, factor, step_text)
+    if not occ_main.IsSame(original_shape):
+        source_labels = None
     solids = _extract_solids(occ_main)
     if not solids:
         solids = [occ_main]
 
-    names = _extract_solid_names(step_text)
+    # Generated internal fixtures use their own known textual names. External
+    # MANIFOLD_SOLID_BREP record order does not establish occurrence identity.
+    names = _extract_solid_names(step_text) if _is_builtin_step_sample(step_text) else []
+    source_labels = source_labels if source_labels and len(source_labels) == len(solids) else []
     main_bbox = compute_exact_bbox_pyocc(occ_main, optimal=True)
     # Only run pure-Python regex STEP parsing for built-in generated samples (or tiny non-cylindrical files);
     # real external CAD STEP files already have complete native OpenCASCADE B-Rep geometry.
@@ -628,6 +742,7 @@ def _build_model_from_occ(
         parsed = _try_parse_analytic_geometry(step_text)
     bom: List[SolidPartSpec] = []
     occurrence_bounds_cache: dict = {}
+    occurrence_volume_cache: dict = {}
     for idx, solid in enumerate(solids, start=1):
         # Use the original occurrence BRep, not a conservative control-net box.
         # Keep the costly trimmed-support queries for individual detail drawings.
@@ -637,9 +752,13 @@ def _build_model_from_occ(
         dy = round(max(0.0, sb[4] - sb[1]), 3)
         dz = round(max(0.0, sb[5] - sb[2]), 3)
         dims = sorted([dx, dy, dz])
-        volume_mm3 = max(0.0, _occ_volume_mm3(solid))
+        volume_mm3 = max(0.0, _native_occurrence_volume(solid, occurrence_volume_cache))
         w_kg = round(volume_mm3 * density_kg_mm3, 2)
-        raw_sname = names[idx - 1] if idx - 1 < len(names) else ""
+        source_name, source_path = source_labels[idx - 1] if source_labels else ("", ())
+        # Preserve defined labels of the repository's generated fixtures;
+        # external sources never infer names from STEP entity order.
+        raw_sname = names[idx - 1] if idx - 1 < len(names) else source_name
+        raw_sname = " ".join(raw_sname.split())
         if raw_sname and not raw_sname.startswith("Part_"):
             custom_label = raw_sname
         else:
@@ -659,6 +778,8 @@ def _build_model_from_occ(
                 total_weight_kg=w_kg,
                 bbox=sb,
                 part_shape=_shape_wrapper(solid, path_obj, idx, bbox=sb, parsed_step=part_parsed),
+                source_product_name=source_name,
+                source_product_path=source_path,
             )
         )
 
@@ -743,7 +864,7 @@ def load_step_model(
         raise NativeGeometryError("unsupported_native_backend_version",
             f"Installed OCP {version} does not match the supported 8.0.1..8.0.x API. Refusing external text bridge fallback.")
     if HAS_NATIVE_PYOCC:
-        occ_main, _occ_solids = _load_native_occ_shape(path_obj)
+        occ_main, source_labels = _load_native_occ_shape(path_obj)
         if occ_main is not None:
             factor = parse_step_length_to_mm_factor(step_text)
             return _build_model_from_occ(
@@ -755,6 +876,7 @@ def load_step_model(
                 occ_main,
                 factor,
                 step_text,
+                source_labels=source_labels,
             )
 
     if not _is_builtin_step_sample(step_text):

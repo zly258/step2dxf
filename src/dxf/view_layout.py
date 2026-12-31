@@ -248,6 +248,11 @@ def translate_view_1to1(
             )
             for a in view.arcs
         ],
+        source_solid_anchors=(
+            {seq: (target_min_x + (pt[0]-u0)*scale, target_min_y + (pt[1]-v0)*scale)
+             for seq, pt in view.source_solid_anchors.items()}
+            if view.source_solid_anchors is not None else None
+        ),
         break_info=(
             {
                 **view.break_info,

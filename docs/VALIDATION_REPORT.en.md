@@ -1,6 +1,39 @@
 # Real public STEP engineering-drawing validation
 
-The source manifest covers **81 distinct SHA256-verified, original metric STEP sources**. The eight new cases were rerun using the supported native backend, plus 11 selected occurrence detail sheets on the real pump and caliper. The earlier 73 cases retain their independent historical measurements, not a claim of complete reruns. Original models and DXFs are not redistributed. [Sources, licenses and hashes](validation_sources.json) · [Independent read-back data](validation_results.json).
+The manifest covers **86 distinct SHA256-verified public original STEP sources with millimetre file length units**. Four new multi-solid models completed conversion; one 93 MB complete CNC machine timed out. The preceding 81 retain historical independent measurements, not full reruns. Original models/DXFs are not redistributed. [Sources and hashes](validation_sources.json) · [Current independent read-back data](validation_native_assembly.json) · [Historical measurements](validation_results.json).
+
+## Native occurrence identity, visible edges and route quality
+
+Four newly tested actual public engineering references completed native production CLI conversion and independent BRep/DXF read-back, with zero structural audit errors or fixes and valid transferred source BReps. A fifth complete 93 MB CNC machine timed out during bounded conversion.
+
+- **Actual wrong BOM IDs:** the original VFD-CU had 108 balloons but only 94 table rows; 89 row IDs disagreed with the original code suffix (e.g. row 6 denoted source occurrence 16). All 108 original rows now agree. Native XCAF product labels and paths require identical topology and exact world location, not STEP record order. Body/COMPOUND/numeric source labels do not certify purchase identifiers, material or purchasing quantities. Maintain geometric occurrences rather than guessing identical parts via names and rounded mass. Text fits the actual BOM column.
+- **Unrelated enclosure callouts:** projected bounding-box centers no longer snap hidden parts onto unrelated external edges. A native ISO HLR per-solid visible edge must be confirmed on the global drawing. VFD has 20 verified visible callouts; all actual arrow tips agree and the remaining 88 IDs are disclosed as unannotated, requiring individual/subassembly sheets. All original 108 BOM rows remain.
+- **Actual line routing:** VFD proper main leader crossings 288→0, balloon text-box overlaps 1→0, center lines 584→28 while retaining visible-circle crosses, all 8,269 visible entities and 17 native linear dimensions. MIT E Vent crossings 90→5 retaining 50/50 proven callouts; FAULHABER 1→0. Swap existing legal label slots only if total proper crossings decrease and both labels clear geometry, other labels and sheet zones. No source tip/manual annotation moves and no label deletion. Residual crossings are disclosed; not a full drawing certification.
+- **Volume reuse:** exact same topology, orientation and linear transform under translation only. On VFD 108 solids direct/cached/cached/direct volume-stage times 3.596/2.865/2.949/3.581 s, maximum direct per-solid difference 2.27e-13 mm³. Whole actual CLI 82.2→87.1 s, observed peak RSS 902→865 MiB. Concurrent cloud observations, not an overall speedup claim.
+
+| Actual original model | Native solids/faces | Original BOM IDs | Verified/actual tips | Native linear dimensions | Proper arm crossings | Max orthographic readback span delta (mm) | CLI s |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| [Mekanika VFD-CU CNC enclosure](https://raw.githubusercontent.com/mekanika-dev/pro/65e3aa750affb46adc6fd2fd03f39ca109febf83/cad/VFD-CU%20V1.2.stp) | 108/6199 | 108/108 | 20/20 | 17/17 | 0 | 0.0019003 | 87.1 |
+| [MIT E Vent T-Slot mechanical reference](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Medical%20Parts/01%20Biomedical/MIT%20E%20Vent/MIT%20E%20Vent%20T-Slot.STEP) | 138/6067 | 138/138 | 50/50 | 25/25 | 5 | 0.000102225 | 104.2 |
+| [FESTO 5/2 pneumatic valve reference](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Electro-pneumatic/Manifolds/FESTO/VALVULA%205-2%20VIAS%20PNEUMATICA%20SIMPLES%20SOLENOIDE.STEP) | 38/1995 | 38/38 | 25/25 | 20/20 | 0 | 2e-07 | 36.1 |
+| [FAULHABER 2342L precision motor reference](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Electrical%20Parts/Motors/DC%20motor/FAULHABER%202342L-012CPR/FAULHABER_2342L-012CPR.step) | 51/3079 | 51/51 | 23/23 | 13/13 | 0 | 0.00258201 | 35.1 |
+
+Across these four models: 335/335 original geometric item IDs, 118/118 actual balloon tips verified on native occurrence-specific visible edges, 75/75 native linear dimensions independently match definition points and displayed rounding. Actual saved-DXF orthographic spans differ from independent source BRep by at most 0.00258201 mm; maximum ordered native occurrence envelope difference 2.84e-14 mm. No detected view-envelope/table-zone intersections or overlapping balloon text boxes. This is not a manufacturing tolerance, complete original translation guarantee, full feature dimension coverage, or Windows CAD real-machine test. The MIT E Vent source declares millimetres and no unit conversion was applied, but 304.8 mm width may be inch-nominal stock; this is a supplemental mechanical geometry reference, not certified metric design or medical-device approval.
+
+![Actual mechanical reference assembly and final exported DXF](images/public-validation/native_assembly_e_vent.jpg)
+
+Original STEP independently BRep-rendered alongside the actual production CLI DXF preview. FreeCAD Library asset CC BY 3.0, contributor berserkdesign (e84063ab), [source](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Medical%20Parts/01%20Biomedical/MIT%20E%20Vent/MIT%20E%20Vent%20T-Slot.STEP) and [asset license](https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets). Source geometry not modified. Mekanika's README states a project license of CERN-OHL-S-2.0; the REUSE file pattern cad/*.step does not explicitly cover the .stp extension used here, so only source, hashes and numerical diagnostics are published, not its original models, DXF or geometry images.
+
+**Large-machine limit:** actual complete Mekanika EVO-S CNC STEP, 93,245,710 bytes, SHA256 487cda0faecbc04dd1d2b4bbe2db2feea9cbfbbff634dc138980d615e472e, timed out at 100.1 s with observed peak RSS 821 MiB. No DXF: failure, not counted as passing. No evidence a longer run will complete. Large-machine decomposition and resource budgeting remain necessary.
+
+Reproduction, OCP 8.0.1.2: copy config/drawing_config.json to validation_config.json and set dxf_export_mode=NATIVE_R2010, use_project_workspace=false, enable_hlr_cache=false, auto_recommend_paper=true, enable_tech_reqs=false. Run:
+
+    python main.py convert source.step --config validation_config.json --mode assembly_only --no-cache --json --json-out result/out.json -o result/out.dxf --preview result/out.png
+    python scripts/validate_native_occurrence_dxf.py source.step result
+
+The final complete suite had 204/207 passing, 3 failures (110.67 s). The elapsed-time comparison passed in isolated rerun; the other two failures are historical packaging tests. The final additional route regression and isolated timing/focused tests passed 6/6. No thresholds or packaging policy changed.
+
+[Full independent native BRep/DXF item, dimension and anchor records](validation_native_assembly.json) · [Original source, license and hash manifest](validation_sources.json)
 
 ## Native geometry gate, BOM envelopes and paginated detail export
 

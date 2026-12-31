@@ -1,6 +1,39 @@
 # 真实公开 STEP 工程出图验证报告
 
-累计 **81 个 SHA256 不重复、原始 STEP 声明公制 mm 的公开源模型**。新增8例在支持的原生OCP实际复跑，另验证真实泵与卡尺11张指定件号详图。此前73例是历史独立实测，未声称全部复跑。原始模型和DXF不随报告分发。[来源、许可、哈希](validation_sources.json) · [独立读回数据](validation_results.json)。
+累计 **86 个 SHA256 不重复的公开原始 STEP 文件（原始长度单位毫米）**。本组新增4个多实体模型完成真实转换，另1个93MB完整大型机床超时；此前81例为历史独立测量，未声称全部复跑。原始模型和DXF不随报告分发。[来源、许可、哈希](validation_sources.json) · [本轮独立读回数据](validation_native_assembly.json) · [历史独立测量](validation_results.json)。
+
+## 装配件号、可见边及引线质量专项
+
+新增真实公开工程来源4个实际转换成功，另一个93MB完整机床受限超时。四个源的独立原生 BRep 均有效，四份 native AC1024 DXF 独立读回结构审计均0错误/0修复。
+
+- **真实件号错误**：Mekanika VFD-CU 原版108个气泡但明细表只有94行，89行序号和原始代码后缀不一致（例如表序号6对应源件号16）。新版保留全部108个原始件号及明细行，错配0；仅通过原生拓扑及世界位置完全相同的 XCAF 标签获得产品名称和路径，不以 STEP 文本记录顺序猜测。XCAF 的 Body/COMPOUND/数字名称可能是源文件自身名称，并非实际采购物料编码；保持每个几何实体独立，不按近似质量与名称猜测合并；BOM文本适配真实列宽。
+- **错误外壳引线**：内部零件的包围盒中心不得吸附到无关外壳。使用同一原生全局 ISO HLR 计算的逐实体可见边，并与最终全局可见线复核。VFD 仅有20个证实可见的气泡，所有20个实际 DXF 箭头顶点吻合；其余88个未标将在 JSON 中列出，需单件/分项详图；原始108个BOM不删。
+- **真实引线交叉**：VFD 288→0，气泡文字包围盒重叠1→0，隐藏线关闭的密集总成中心线584→28（保留可见圆的中心十字）。实际8269个可见图元、17个原生线性尺寸不变。MIT E Vent 交叉90→5，保持50/50气泡及真实锚点；FAULHABER 1→0。只在总交叉数减少且两处文本避让框、轮廓、禁区时交换现有槽位，不移动箭头、手工标注或删除标签。直引线交叉检查不等于全图工程验收。
+- **同拓扑体积缓存**：仅相同原生拓扑、精确线性变换、方向的平移实例共享。真实 VFD 108件 A/B/B/A 体积阶段 3.596/2.865/2.949/3.581 s，逐件独立计算最大差2.27e-13 mm³。整图实测82.2→87.1 s，峰值RSS902→865 MiB；共享机器实测，不宣称整体提速。
+
+| 真实原始模型 | 实体/面 | 原件号 | 实际锚点核验 | 原生线性尺寸 | 直接引线交叉 | 三视图最大实际跨度差(mm) | CLI s |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| [Mekanika VFD-CU 数控铣床控制箱](https://raw.githubusercontent.com/mekanika-dev/pro/65e3aa750affb46adc6fd2fd03f39ca109febf83/cad/VFD-CU%20V1.2.stp) | 108/6199 | 108/108 | 20/20 | 17/17 | 0 | 0.0019003 | 87.1 |
+| [MIT E Vent T-Slot 机械装配参考](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Medical%20Parts/01%20Biomedical/MIT%20E%20Vent/MIT%20E%20Vent%20T-Slot.STEP) | 138/6067 | 138/138 | 50/50 | 25/25 | 5 | 0.000102225 | 104.2 |
+| [FESTO 5/2 气动阀参考总成](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Electro-pneumatic/Manifolds/FESTO/VALVULA%205-2%20VIAS%20PNEUMATICA%20SIMPLES%20SOLENOIDE.STEP) | 38/1995 | 38/38 | 25/25 | 20/20 | 0 | 2e-07 | 36.1 |
+| [FAULHABER 2342L 精密电机参考总成](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Electrical%20Parts/Motors/DC%20motor/FAULHABER%202342L-012CPR/FAULHABER_2342L-012CPR.step) | 51/3079 | 51/51 | 23/23 | 13/13 | 0 | 0.00258201 | 35.1 |
+
+共335个真实原始实体，335/335明细号准确，118/118个实际气泡均对应原始实体可见边，75/75个原生线性尺寸通过独立定义点与显示舍入核验。实际三视图跨度直接从重新读取的 DXF 可见实体坐标计算，独立源 BRep 最大差0.00258201 mm；逐件原始包围盒顺序与独立源最大差2.84e-14 mm。四份样本无视图包围盒与表格禁排区交叉，气泡文字包围盒无重叠。不是制造公差、完整源传输、全特征尺寸或真机 CAD 验收。MIT E Vent 的原始文件声明毫米但304.8mm宽可能是英制名义尺寸，未作单位转换，只作为补充机械几何参考，非纯公制设计或医疗设备认证。
+
+![真实机械参考总成及最终实际DXF](images/public-validation/native_assembly_e_vent.jpg)
+
+图示 FreeCAD Library MIT E Vent T-Slot 原始 STEP 独立 BRep 渲染和实际最终 CLI 生成 DXF 预览。源资产 CC BY 3.0，贡献者 berserkdesign（e84063ab），[源文件](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Medical%20Parts/01%20Biomedical/MIT%20E%20Vent/MIT%20E%20Vent%20T-Slot.STEP)、[资产许可](https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets)。源模型未修改。Mekanika README 声明 CERN-OHL-S-2.0，REUSE文件模式 cad/*.step 未明确覆盖本次.stp扩展，因此公开报告只存来源和测量，不重新分发其原始模型、DXF或几何图。
+
+**完整大型机床限制**：实际 Mekanika EVO-S 完整数控铣床 STEP 93,245,710 字节，SHA256 487cda0faecbc04dd1d2b4bbe2db2be2feea9cbfbbff634dc138980d615e472e；实际独立 CLI 受限测试 100.1s 超时终止，观测峰值RSS821MiB，未生成DXF，失败不计成功。无更长时限完成的证据，仍需大装配划分和预算控制。
+
+复现（OCP 8.0.1.2）：从 config/drawing_config.json 另存测试配置，设 dxf_export_mode=NATIVE_R2010、use_project_workspace=false、enable_hlr_cache=false、auto_recommend_paper=true、enable_tech_reqs=false。运行：
+
+    python main.py convert source.step --config validation_config.json --mode assembly_only --no-cache --json --json-out result/out.json -o result/out.dxf --preview result/out.png
+    python scripts/validate_native_occurrence_dxf.py source.step result
+
+最终代码完整测试207项，204通过、3失败（110.67 s）：其中性能墙钟比较隔离复测通过，另外两项为既有发布脚本包装失败；最终路线新增回归连同性能隔离复测6/6通过。未降低原阈值、未改包装脚本。
+
+[完整源BRep、独立读回、原件号/引线/尺寸数据](validation_native_assembly.json) · [源文件、许可证、哈希](validation_sources.json)
 
 ## 原生几何验收、BOM包围盒及分页出图
 

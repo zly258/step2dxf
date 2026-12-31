@@ -1937,5 +1937,143 @@
     "source_license_sha256": "1f34ad9345eace65b7f219ca6b63134f1349d6e9e1583ed2c8bfa9f825b917bf",
     "attribution": "Bernstein",
     "note": "Actual unchanged source STEP; no original model redistributed. For NIST archived geometry metrics only."
+  },
+  {
+    "name": "mekanika_vfd",
+    "industry": "CNC equipment",
+    "source_path": "cad/VFD-CU V1.2.stp",
+    "repo": "mekanika-dev/pro",
+    "revision": "65e3aa750affb46adc6fd2fd03f39ca109febf83",
+    "source_url": "https://raw.githubusercontent.com/mekanika-dev/pro/65e3aa750affb46adc6fd2fd03f39ca109febf83/cad/VFD-CU%20V1.2.stp",
+    "filename": "mekanika_vfd.step",
+    "bytes": 13447843,
+    "sha256": "9397229cd41fbf4a2e3a8e091224a0a499d26348b3eb28a9826d4bbe0753298a",
+    "metric_units": true,
+    "unit_records": [
+      "SI_UNIT($,.METRE.)",
+      "SI_UNIT($,.RADIAN.)",
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.KILO.,.GRAM.)",
+      "SI_UNIT(.MILLI.,.METRE.)"
+    ],
+    "dataset": "native_assembly_visibility",
+    "history": [],
+    "history_url": "https://github.com/mekanika-dev/pro/commits/65e3aa750affb46adc6fd2fd03f39ca109febf83/cad/VFD-CU%20V1.2.stp",
+    "license": "README project-wide CERN-OHL-S-2.0; REUSE CAD glob does not explicitly list .stp, no geometry image or original files redistributed for this source",
+    "license_url": "https://github.com/mekanika-dev/pro/blob/65e3aa750affb46adc6fd2fd03f39ca109febf83/README.md#license",
+    "validation_scope": "real CLI and independent native BRep/DXF readback"
+  },
+  {
+    "name": "mit_e_vent",
+    "industry": "medical equipment reference",
+    "source_path": "Medical Parts/01 Biomedical/MIT E Vent/MIT E Vent T-Slot.STEP",
+    "repo": "FreeCAD/FreeCAD-library",
+    "revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Medical%20Parts/01%20Biomedical/MIT%20E%20Vent/MIT%20E%20Vent%20T-Slot.STEP",
+    "filename": "mit_e_vent.step",
+    "bytes": 9044371,
+    "sha256": "fffd0d64ae1dfe2a599bd870a2c49e1911a3d2ff713d189b359e624061baea9e",
+    "metric_units": true,
+    "unit_records": [
+      "SI_UNIT($,.RADIAN.)",
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)"
+    ],
+    "dataset": "native_assembly_visibility",
+    "history": [
+      {
+        "commit": "e84063ab918dd053e16d69ffb634cbf2d7455100",
+        "contributor": "berserkdesign",
+        "summary": "MIT E Ventilator"
+      }
+    ],
+    "history_url": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Medical%20Parts/01%20Biomedical/MIT%20E%20Vent/MIT%20E%20Vent%20T-Slot.STEP",
+    "license": "CC BY 3.0 (FreeCAD Library repository assets; recorded contributor)",
+    "license_url": "https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "validation_scope": "real CLI and independent native BRep/DXF readback",
+    "note": "Source length units mm, nominal stock may be inch-derived (304.8 mm width); supplemental geometry reference, not a certified metric design or medical design."
+  },
+  {
+    "name": "festo_valve",
+    "industry": "pneumatics",
+    "source_path": "Electro-pneumatic/Manifolds/FESTO/VALVULA 5-2 VIAS PNEUMATICA SIMPLES SOLENOIDE.STEP",
+    "repo": "FreeCAD/FreeCAD-library",
+    "revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Electro-pneumatic/Manifolds/FESTO/VALVULA%205-2%20VIAS%20PNEUMATICA%20SIMPLES%20SOLENOIDE.STEP",
+    "filename": "festo_valve.step",
+    "bytes": 6602019,
+    "sha256": "ab3ec74e8ac10c17a8bb97b2d91c357e455590604bd0b152398d632e91bff583",
+    "metric_units": true,
+    "unit_records": [
+      "SI_UNIT($,.RADIAN.)",
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)"
+    ],
+    "dataset": "native_assembly_visibility",
+    "history": [
+      {
+        "commit": "9360a5e66f5c8c92590aa066bfde9f852515c10d",
+        "contributor": "berserkdesign",
+        "summary": "pneumatic cylinder parts  aggregates"
+      }
+    ],
+    "history_url": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Electro-pneumatic/Manifolds/FESTO/VALVULA%205-2%20VIAS%20PNEUMATICA%20SIMPLES%20SOLENOIDE.STEP",
+    "license": "CC BY 3.0 (FreeCAD Library repository assets; recorded contributor)",
+    "license_url": "https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "validation_scope": "real CLI and independent native BRep/DXF readback"
+  },
+  {
+    "name": "faulhaber_motor",
+    "industry": "motion control",
+    "source_path": "Electrical Parts/Motors/DC motor/FAULHABER 2342L-012CPR/FAULHABER_2342L-012CPR.step",
+    "repo": "FreeCAD/FreeCAD-library",
+    "revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Electrical%20Parts/Motors/DC%20motor/FAULHABER%202342L-012CPR/FAULHABER_2342L-012CPR.step",
+    "filename": "faulhaber_motor.step",
+    "bytes": 18231708,
+    "sha256": "cab5913c34d79867a8e7508dbe191bbe84fb8fb1c555b3257311d9da8bbd0701",
+    "metric_units": true,
+    "unit_records": [
+      "SI_UNIT($,.RADIAN.)",
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)"
+    ],
+    "dataset": "native_assembly_visibility",
+    "history": [
+      {
+        "commit": "6ca91d1dc7aeedc40d40b4d37e65163b332941db",
+        "contributor": "Charles Fox",
+        "summary": "add common parts used in OpenScout robots"
+      }
+    ],
+    "history_url": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Electrical%20Parts/Motors/DC%20motor/FAULHABER%202342L-012CPR/FAULHABER_2342L-012CPR.step",
+    "license": "CC BY 3.0 (FreeCAD Library repository assets; recorded contributor)",
+    "license_url": "https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "validation_scope": "real CLI and independent native BRep/DXF readback"
+  },
+  {
+    "name": "mekanika_evo_s",
+    "industry": "CNC equipment",
+    "source_path": "cad/EVO-S V1.0.stp",
+    "repo": "mekanika-dev/evo",
+    "revision": "58d3d515883e4fd60c6dcca179da29f222ed77de",
+    "source_url": "https://raw.githubusercontent.com/mekanika-dev/evo/58d3d515883e4fd60c6dcca179da29f222ed77de/cad/EVO-S%20V1.0.stp",
+    "filename": "mekanika_evo_s.step",
+    "bytes": 93245710,
+    "sha256": "487cda0faecbc04dd1d2b4bbe2db2be2feea9cbfbbff634dc138980d615e472e",
+    "metric_units": true,
+    "unit_records": [
+      "SI_UNIT($,.METRE.)",
+      "SI_UNIT($,.RADIAN.)",
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.KILO.,.GRAM.)",
+      "SI_UNIT(.MILLI.,.METRE.)"
+    ],
+    "dataset": "native_assembly_visibility",
+    "history": [],
+    "history_url": "https://github.com/mekanika-dev/evo/commits/58d3d515883e4fd60c6dcca179da29f222ed77de/cad/EVO-S%20V1.0.stp",
+    "license": "README project-wide CERN-OHL-S-2.0; REUSE CAD glob does not explicitly list .stp, no geometry image or original files redistributed for this source",
+    "license_url": "https://github.com/mekanika-dev/evo/blob/58d3d515883e4fd60c6dcca179da29f222ed77de/README.md#license",
+    "validation_scope": "bounded actual CLI timeout; no DXF"
   }
 ]

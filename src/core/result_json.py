@@ -47,6 +47,8 @@ def result_to_json_dict(res: ConversionResult) -> Dict[str, Any]:
         coverage = {"total_bom_items": len(bom_item_ids), "annotated_bom_items": len(tagged_item_ids),
                     "annotated_item_ids": sorted(tagged_item_ids), "unannotated_item_ids": omitted,
                     "complete": not omitted,
+                    "anchor_provenance": "native_occurrence_visible_hlr_edge" if any(v.source_solid_anchors is not None for _,v in views) else "unverified_or_internal_sample",
+                    "source_visible_edge_anchors_mm": {str(k): list(pt) for _,v in views for k,pt in (v.source_solid_anchors or {}).items()},
                     "note": "Overview only; unannotated BOM items require detail/subassembly drawings or manual callouts." if omitted else "All BOM item IDs have an overview callout."}
     sheet_dict: Dict[str, Any] = {
         "dxf_file": str(res.dxf_file),
@@ -69,6 +71,12 @@ def result_to_json_dict(res: ConversionResult) -> Dict[str, Any]:
         "engineering_metadata_note": "Material, weight, technical requirements and tolerances may be template assumptions; verify against source documentation before manufacturing.",
         "layout_geometry_conflicts": layout_conflicts,
         "bom_annotation_coverage": coverage,
+        "bom_occurrences": [
+            {"seq": item.seq, "code": item.code, "name": item.name,
+             "source_product_name": item.source_product_name or None,
+             "source_product_path": list(item.source_product_path),
+             "bbox_3d_mm": list(item.bbox)} for item in res.model.bom_items
+        ],
         "projection_extent_checks": projection_checks,
         "broken_views": {name: dict(view.break_info) for name, view in views if getattr(view, "break_info", None)},
         "forbidden_zones_mm": [list(z) for z in res.forbidden_zones],

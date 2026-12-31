@@ -97,7 +97,7 @@ def _compute_step_file_signature(
     det_r = float(getattr(config, "detail_b_radius_mm", 0.0) or 0.0)
     det_s = float(getattr(config, "detail_b_scale", 2.0) or 2.0)
     h.update(
-        f"::hlr_v24::{hlr_m}::{int(bool(skip_hidden_lines))}::{config.angular_deflection_rad:.4f}::{config.chordal_deflection_mm:.4f}::{config.min_edge_length_mm:.4f}"
+        f"::hlr_v25::{hlr_m}::{int(bool(skip_hidden_lines))}::{config.angular_deflection_rad:.4f}::{config.chordal_deflection_mm:.4f}::{config.min_edge_length_mm:.4f}"
         f"::{config.hatch_pattern}::{config.hatch_angle_deg:.1f}::{config.hatch_pitch_mm:.2f}"
         f"::{iso_d}::{sec_r:.3f}::{sec_dir}::{sec_mode}::{det_cx:.3f}::{det_cy:.3f}::{det_r:.1f}::{det_s:.2f}".encode("utf-8")
     )
@@ -108,6 +108,7 @@ def _serialize_projected_view(pv: ProjectedView2D) -> Dict[str, Any]:
     return {
         "view_name": pv.view_name,
         "bbox_2d": list(pv.bbox_2d),
+        "source_solid_anchors": pv.source_solid_anchors,
         "visible_segments": [[s.x1, s.y1, s.x2, s.y2, s.layer] for s in pv.visible_segments],
         "hidden_segments": [[s.x1, s.y1, s.x2, s.y2, s.layer] for s in pv.hidden_segments],
         "center_segments": [[s.x1, s.y1, s.x2, s.y2, s.layer] for s in pv.center_segments],
@@ -120,6 +121,7 @@ def _deserialize_projected_view(data: Dict[str, Any]) -> ProjectedView2D:
     return ProjectedView2D(
         view_name=data["view_name"],
         bbox_2d=tuple(data["bbox_2d"]),  # type: ignore
+        source_solid_anchors={int(k): tuple(v) for k,v in data["source_solid_anchors"].items()} if data.get("source_solid_anchors") is not None else None,
         visible_segments=[Segment2D(float(x1), float(y1), float(x2), float(y2), str(lyr)) for x1, y1, x2, y2, lyr in data.get("visible_segments", [])],
         hidden_segments=[Segment2D(float(x1), float(y1), float(x2), float(y2), str(lyr)) for x1, y1, x2, y2, lyr in data.get("hidden_segments", [])],
         center_segments=[Segment2D(float(x1), float(y1), float(x2), float(y2), str(lyr)) for x1, y1, x2, y2, lyr in data.get("center_segments", [])],
@@ -572,6 +574,41 @@ def _extract_compound_edges_pyocc(
     return lines, circles, arcs
 
 
+def _native_visible_occurrence_anchors(hlr_output: Any, model: Any, config: DrawingConfig) -> Dict[int, Tuple[float, float]]:
+    """Retrieve visible projected edges of each actual original solid from
+    the *same* global native HLR calculation. An occluded solid returns no
+    visible compound. Never fall back to the nearest unrelated outline.
+    Caller holds the OCC lock.
+    """
+    from engine.step_reader import _extract_solids
+    anchors: Dict[int, Tuple[float, float]] = {}
+    if hlr_output is None:
+        return anchors
+    for seq, solid in enumerate(_extract_solids(model), start=1):
+        best = None
+        best_len = 0.0
+        # Use one true nondegenerate projected source edge, not a bbox centre.
+        for method in ("VCompound", "OutLineVCompound", "Rg1LineVCompound", "RgNLineVCompound"):
+            fn = getattr(hlr_output, method, None)
+            if fn is None:
+                continue
+            try:
+                comp = fn(solid)
+                if comp is None or comp.IsNull():
+                    continue
+                lines, _, _ = _extract_compound_edges_pyocc(comp, config, discretize_circles=True)
+            except Exception:
+                continue
+            for line in lines:
+                if line.length > best_len:
+                    best_len = float(line.length)
+                    pt = line.interpolate(0.5, normalized=True)
+                    best = (float(pt.x), float(pt.y))
+        if best is not None:
+            anchors[seq] = best
+    return anchors
+
+
 def project_three_views(
     shape: Any,
     features_3d: FeatureSummary3D,
@@ -745,6 +782,7 @@ def project_three_views(
         raw_circles: List[Circle2D] = []
         raw_arcs: List[Arc2D] = []
         hid_lines: List[LineString] = []
+        native_source_anchors = None
         # For complex curved assemblies (>120 faces), ISO is a visual-only 3D reference view
         # (no hidden lines, no dimensions); high-res PolyAlgo is 10-30x faster with virtually identical appearance.
         use_poly_for_this_view = (
@@ -772,6 +810,7 @@ def project_three_views(
 
             ax2 = gp_Ax2(gp_Pnt(0.0, 0.0, 0.0), gp_Dir(*eff_normal), gp_Dir(*eff_vx))
             hlr_shapes = None
+            poly_shapes = None
             if not use_poly_for_this_view:
                 try:
                     hlr = HLRBRep_Algo()
@@ -885,6 +924,12 @@ def project_three_views(
                         ]
                         hid_lines.append(LineString(pts))
 
+            if is_iso and isinstance(shape, dict) and not shape.get("parsed_step") and len(shape.get("solid_bboxes", [])) > 1:
+                # Exact-mode recovery may replace the Poly scene; choose the
+                # same output actually used for the global drawing.
+                evidence_shapes = poly_shapes if poly_used else hlr_shapes
+                native_source_anchors = _native_visible_occurrence_anchors(evidence_shapes, occ, view_geometry_config)
+
         vis_circles, vis_arcs = ([], []) if is_iso else _merge_coaxial_arcs_into_circles(raw_circles, raw_arcs)
         vis_segs, hid_segs = clean_and_overkill_2d_lines(vis_lines, hid_lines, view_geometry_config)
 
@@ -964,6 +1009,23 @@ def project_three_views(
         vis_circles = [Circle2D(c.cx - min_x, c.cy - min_y, c.radius, c.layer, c.is_hole) for c in vis_circles]
         vis_arcs = [Arc2D(a.cx - min_x, a.cy - min_y, a.radius, a.start_angle_deg, a.end_angle_deg, a.layer) for a in vis_arcs]
 
+        if native_source_anchors is not None:
+            # An individual visible source edge might be removed by the global
+            # line-cleaning tolerance. Only retain anchors proved on a visible
+            # global drawing edge too; do not snap a hidden object onto it.
+            from shapely.geometry import Point
+            from shapely.strtree import STRtree
+            global_lines = [LineString(((seg.x1, seg.y1), (seg.x2, seg.y2))) for seg in vis_segs]
+            index = STRtree(global_lines)
+            checked = {}
+            tol = max(1e-5, min(0.02, view_geometry_config.min_edge_length_mm))
+            for seq, (u, v) in native_source_anchors.items():
+                pt = Point(u-min_x, v-min_y)
+                idx = index.nearest(pt) if global_lines else None
+                if idx is not None and pt.distance(global_lines[int(idx)]) <= tol:
+                    checked[seq] = (float(pt.x), float(pt.y))
+            native_source_anchors = checked
+
         center_segs: List[Segment2D] = []
         if not is_iso:
             for c in vis_circles:
@@ -971,7 +1033,11 @@ def project_three_views(
                 center_segs.append(Segment2D(c.cx - ext, c.cy, c.cx + ext, c.cy, layer="CENTER"))
                 center_segs.append(Segment2D(c.cx, c.cy - ext, c.cx, c.cy + ext, layer="CENTER"))
 
-            for h in features_3d.holes:
+            # Hidden geometry disabled on dense assembly views: keep the
+            # center crosses proved by actual visible circles, not long interior
+            # axis lines derived from all solids (including occluded ones).
+            suppress_hidden_axes = skip_hidden_lines and isinstance(shape, dict) and len(shape.get("solid_bboxes", [])) >= 10
+            for h in (() if suppress_hidden_axes else features_3d.holes):
                 dot_n = abs(h.axis[0] * normal[0] + h.axis[1] * normal[1] + h.axis[2] * normal[2])
                 if dot_n < 0.15:
                     bx0_h, by0_h, bz0_h, bx1_h, by1_h, bz1_h = h.bbox
@@ -1004,6 +1070,7 @@ def project_three_views(
             circles=vis_circles,
             arcs=vis_arcs,
             bbox_2d=(0.0, 0.0, round(max_x - min_x, 3), round(max_y - min_y, 3)),
+            source_solid_anchors=native_source_anchors,
         )
         cached_views[view_name] = pv  # type: ignore
         if file_sig:

@@ -180,7 +180,7 @@ class TestLayoutScaleAndDimBugfixes(unittest.TestCase):
         self.assertIn("_get_iso_axes(config)", src)
         self.assertIn("RgNLineVCompound()", src)
         self.assertIn("HLRBRep_PolyAlgo", src)
-        self.assertIn("hlr_v24", src)
+        self.assertIn("hlr_v25", src)  # occurrence-edge evidence invalidates older HLR caches
 
     def test_global_preferences_isolation_strips_transient_model_state(self) -> None:
         """Verify save_global_preferences_json never leaks per-model view coords, section ratios, or manual annotations."""

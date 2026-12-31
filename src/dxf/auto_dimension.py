@@ -852,6 +852,83 @@ def _topological_sort_dim_candidates(
     return sorted(cands, key=_sort_key)
 
 
+def _uncross_source_balloon_routes(
+    planned: List[PlannedDimension], layout: SheetLayoutResult,
+    safe_frame: Rect2D, S: float, text_h: float, width_factor: float,
+    locked_blocks: Set[str],
+) -> int:
+    """Reassign existing label slots to reduce proper leader-arm crossings.
+
+    Native occurrence arrow tips never move. A swap is accepted only when
+    the global crossing count falls and both changed text rectangles still
+    avoid geometry, other text, forbidden zones and the frame. Keep manual
+    annotations and retain coverage if a swap cannot be proved safe.
+    """
+    iso = layout.placed_views.get("ISO")
+    if iso is None or iso.source_solid_anchors is None:
+        return 0
+    rows = [d for d in planned if d.kind == "DATUM_SYMBOL" and d.view_name == "ISO"
+            and d.block_name not in locked_blocks and d.measurement in iso.source_solid_anchors]
+    if len(rows) < 2:
+        return 0
+
+    def proper(a: Tuple[float, float], b: Tuple[float, float], c: Tuple[float, float], d: Tuple[float, float]) -> bool:
+        ab1, ab2 = _ccw(*a, *b, *c), _ccw(*a, *b, *d)
+        cd1, cd2 = _ccw(*c, *d, *a), _ccw(*c, *d, *b)
+        return ab1 * ab2 < -1e-12 and cd1 * cd2 < -1e-12
+
+    if not any(proper(a.arrow_tip, a.leader_knee, b.arrow_tip, b.leader_knee)
+               for i, a in enumerate(rows) for b in rows[:i]):
+        return 0
+
+    from copy import copy
+    from dxf.global_deoverlap import build_visible_geometry_index, estimate_dim_text_rect, rect_hits_visible
+    shapes, tree = build_visible_geometry_index(layout.placed_views, sagitta=max(1e-5, 0.05*S))
+    rects = {id(d): estimate_dim_text_rect(d,S,text_h,width_factor) for d in planned}
+    slot_attrs = ("leader_knee", "shelf_end", "text_pos", "center_point")
+
+    def slot(d: PlannedDimension) -> Tuple[Tuple[float, float], ...]:
+        return tuple(getattr(d, k) for k in slot_attrs)
+
+    def assign(d: PlannedDimension, value: Tuple[Tuple[float,float], ...]) -> None:
+        for k, v in zip(slot_attrs, value):
+            setattr(d,k,v)
+
+    swaps = 0
+    for _ in range(min(250, len(rows)*5)):
+        changed = False
+        for i, a in enumerate(rows):
+            for b in rows[:i]:
+                if not proper(a.arrow_tip,a.leader_knee,b.arrow_tip,b.leader_knee):
+                    continue
+                other = [r for r in rows if r is not a and r is not b]
+                old = 1 + sum(proper(a.arrow_tip,a.leader_knee,r.arrow_tip,r.leader_knee)
+                              + proper(b.arrow_tip,b.leader_knee,r.arrow_tip,r.leader_knee) for r in other)
+                new = int(proper(a.arrow_tip,b.leader_knee,b.arrow_tip,a.leader_knee)) + sum(
+                    proper(a.arrow_tip,b.leader_knee,r.arrow_tip,r.leader_knee)
+                    + proper(b.arrow_tip,a.leader_knee,r.arrow_tip,r.leader_knee) for r in other)
+                if new >= old:
+                    continue
+                ac,bc = copy(a),copy(b)
+                assign(ac,slot(b)); assign(bc,slot(a))
+                ra,rb = estimate_dim_text_rect(ac,S,text_h,width_factor),estimate_dim_text_rect(bc,S,text_h,width_factor)
+                rest = [r for k,r in rects.items() if k not in (id(a),id(b))]
+                if _rects_overlap(ra,rb,pad=0.4*S):
+                    continue
+                if any(not _rect_inside_bounds(r,safe_frame)
+                       or any(_rects_overlap(r,z,pad=0.4*S) for z in layout.forbidden_zones)
+                       or any(_rects_overlap(r,z,pad=0.4*S) for z in rest)
+                       or rect_hits_visible(r,shapes,tree,pad=0.25*S) for r in (ra,rb)):
+                    continue
+                assign(a,slot(ac)); assign(b,slot(bc))
+                rects[id(a)],rects[id(b)] = ra,rb
+                swaps += 1
+                changed = True
+        if not changed:
+            break
+    return swaps
+
+
 def plan_all_dimensions(
     layout: SheetLayoutResult,
     features_3d: FeatureSummary3D,
@@ -1135,12 +1212,23 @@ def plan_all_dimensions(
                     return best_pt
 
                 raw_pts: List[Tuple[float, float, int]] = []
-                for u_pt, v_pt, seq_no in item_uvs:
-                    # Map proportionally into actual placed ISO bounds, then snap onto real visible edge!
-                    tx_est = pv.min_x + ((u_pt - u_lo) / du_span) * iso_w
-                    ty_est = pv.min_y + ((v_pt - v_lo) / dv_span) * iso_h
-                    tx_snap, ty_snap = _snap_to_nearest_iso_edge(tx_est, ty_est)
-                    raw_pts.append((tx_snap, ty_snap, seq_no))
+                if pv.source_solid_anchors is not None:
+                    # Original occurrence-specific visible HLR edge: the
+                    # hidden objects simply have no candidate. Preserve BOM
+                    # items and explicitly disclose missing callout IDs.
+                    raw_pts = [(pt[0], pt[1], it.seq) for it in model.bom_items
+                               if (pt := pv.source_solid_anchors.get(it.seq)) is not None]
+                elif isinstance(model.shape, dict) and model.shape.get("occ_shape") is not None and not model.shape.get("parsed_step"):
+                    # Native geometry with unavailable provenance must not be
+                    # given a plausible-looking but unrelated outline callout.
+                    raw_pts = []
+                else:
+                    # Internal generated sample/bridge compatibility only.
+                    for u_pt, v_pt, seq_no in item_uvs:
+                        tx_est = pv.min_x + ((u_pt - u_lo) / du_span) * iso_w
+                        ty_est = pv.min_y + ((v_pt - v_lo) / dv_span) * iso_h
+                        tx_snap, ty_snap = _snap_to_nearest_iso_edge(tx_est, ty_est)
+                        raw_pts.append((tx_snap, ty_snap, seq_no))
 
                 # Step 1: Nearest-edge assignment with balanced capacity across available sides
                 sides: Dict[str, List[Tuple[float, float, int]]] = {"LEFT": [], "RIGHT": [], "TOP": [], "BOTTOM": []}
@@ -1190,7 +1278,7 @@ def plan_all_dimensions(
                 # to a disclosed partial overview for extreme overload (more
                 # than three full perimeter rows).
                 total_slots = sum(cap.values())
-                severe_overload = n_total > 3 * max(1, total_slots)
+                severe_overload = n_total > (1 if pv.source_solid_anchors is not None else 3) * max(1, total_slots)
                 if (total_slots >= n_total or severe_overload) and any(
                         len(sides[side]) > cap[side] for side in sides):
                     part_priority = {}
@@ -3307,4 +3395,5 @@ def plan_all_dimensions(
             S, h_model, width_factor=wf, keep_in_frame=config.dim_keep_in_frame,
             locked_blocks=manual_blocks,
         )
+        _uncross_source_balloon_routes(planned, layout, safe_frame_rect, S, h_model, wf, set(manual_blocks))
     return planned

@@ -149,6 +149,16 @@ def plan_bom_columns(row_count, ix0, iy0, ix1, iy1, tb_w, tb_h, S):
     return plan, row_h
 
 
+def _bom_text_width_factor(text: str, height: float, width_factor: float, cell_width: float) -> float:
+    """Constrain a centered BOM cell to its actual column with a safety margin."""
+    # The conservative font estimator is linear in width_factor. Keep a tiny
+    # margin for CAD font substitution and do not truncate the source label.
+    estimated = estimate_gb_text_width(text, height, width_factor)
+    if estimated <= 0.0:
+        return width_factor
+    return min(width_factor, max(0.01, math.floor(width_factor * cell_width * 0.84 / estimated * 100) / 100))
+
+
 def merge_identical_bom_rows(rows: List[Dict[str, str]], merge_enabled: bool = True) -> List[Dict[str, str]]:
     """
     Merge BOM rows that share the same normalized component name/dimensions and material
@@ -404,7 +414,11 @@ def draw_gb_sheet_border_and_title_block(
                     "remark": item.remark or ("机加工" if len(model.bom_items) > 1 else ""),
                 })
 
-        bom_rows = merge_identical_bom_rows(bom_rows, getattr(config, "bom_merge_identical", True))
+        # Assembly balloons refer to original seq IDs. Merging by names and
+        # rounded weight is not proof of interchangeable geometry, and would
+        # renumber surviving rows. Keep each original occurrence visible.
+        if model is None or not model.is_assembly:
+            bom_rows = merge_identical_bom_rows(bom_rows, getattr(config, "bom_merge_identical", True))
 
         if bom_rows:
             summary_bar_h = 9.0 * S
@@ -454,7 +468,7 @@ def draw_gb_sheet_border_and_title_block(
                 0.5 * (tb_x + split_sum_x),
                 sum_cy,
                 height=uniform_bom_h,
-                width_factor=wf,
+                width_factor=_bom_text_width_factor(summary_title, uniform_bom_h, wf, split_sum_x-tb_x),
                 layer="BORDER_TITLE",
                 halign="CENTER",
             )
@@ -464,7 +478,7 @@ def draw_gb_sheet_border_and_title_block(
                 0.5 * (split_sum_x + tb_x + tb_w),
                 sum_cy,
                 height=uniform_bom_h,
-                width_factor=wf,
+                width_factor=_bom_text_width_factor(mass_str, uniform_bom_h, wf, tb_x+tb_w-split_sum_x),
                 layer="BORDER_TITLE",
                 halign="CENTER",
             )
@@ -482,7 +496,7 @@ def draw_gb_sheet_border_and_title_block(
             hdr_cy = y_sum_top + hdr_h * 0.5
             for i, h_str in enumerate(headers):
                 cx = 0.5 * (col_x[i] + col_x[i + 1])
-                writer.add_text(h_str, cx, hdr_cy, height=uniform_bom_h, width_factor=wf, layer="BORDER_TITLE", halign="CENTER")
+                writer.add_text(h_str, cx, hdr_cy, height=uniform_bom_h, width_factor=_bom_text_width_factor(h_str, uniform_bom_h, wf, col_x[i+1]-col_x[i]), layer="BORDER_TITLE", halign="CENTER")
 
             for idx, rdict in enumerate(primary_bom_rows):
                 ry = y_hdr_top + (idx + 0.5) * bom_row_h
@@ -499,7 +513,7 @@ def draw_gb_sheet_border_and_title_block(
                 for i, val in enumerate(cells):
                     val_clean = str(val).replace("×", "x")
                     cx = 0.5 * (col_x[i] + col_x[i + 1])
-                    writer.add_text(val_clean, cx, ry, height=uniform_bom_h, width_factor=wf, layer="BORDER_TITLE", halign="CENTER")
+                    writer.add_text(val_clean, cx, ry, height=uniform_bom_h, width_factor=_bom_text_width_factor(val_clean, uniform_bom_h, wf, col_x[i+1]-col_x[i]), layer="BORDER_TITLE", halign="CENTER")
 
             if cont_bom_rows:
                 # Paginate long BOMs into N continuation columns (10 rows each) extending leftward cleanly
@@ -525,7 +539,7 @@ def draw_gb_sheet_border_and_title_block(
                     chdr_cy = cy_bot + hdr_h * 0.5
                     for i, h_str in enumerate(headers):
                         cx_c = 0.5 * (cont_col_x[i] + cont_col_x[i + 1])
-                        writer.add_text(h_str, cx_c, chdr_cy, height=uniform_bom_h, width_factor=wf, layer="BORDER_TITLE", halign="CENTER")
+                        writer.add_text(h_str, cx_c, chdr_cy, height=uniform_bom_h, width_factor=_bom_text_width_factor(h_str, uniform_bom_h, wf, cont_col_x[i+1]-cont_col_x[i]), layer="BORDER_TITLE", halign="CENTER")
                     for idx_c, rdict in enumerate(chunk_rows):
                         ryc = cy_hdr_top + (idx_c + 0.5) * bom_row_h
                         cells = [
@@ -535,7 +549,7 @@ def draw_gb_sheet_border_and_title_block(
                         for i, val in enumerate(cells):
                             val_clean = str(val).replace("×", "x")
                             cx_c = 0.5 * (cont_col_x[i] + cont_col_x[i + 1])
-                            writer.add_text(val_clean, cx_c, ryc, height=uniform_bom_h, width_factor=wf, layer="BORDER_TITLE", halign="CENTER")
+                            writer.add_text(val_clean, cx_c, ryc, height=uniform_bom_h, width_factor=_bom_text_width_factor(val_clean, uniform_bom_h, wf, cont_col_x[i+1]-cont_col_x[i]), layer="BORDER_TITLE", halign="CENTER")
 
     # 6. 技术要求（根据文字内容自适应宽度并支持画布交互拖拽定位）
     if config.enable_tech_reqs and config.technical_requirements:

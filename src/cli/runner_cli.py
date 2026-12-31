@@ -415,6 +415,8 @@ def run_inspect_command(args: argparse.Namespace) -> int:
                 "seq": item.seq,
                 "code": item.code,
                 "name": item.name,
+                "source_product_name": item.source_product_name or None,
+                "source_product_path": list(item.source_product_path),
                 "thickness_mm": item.thickness,
                 "width_mm": item.width,
                 "length_mm": item.length,

@@ -360,6 +360,8 @@ def save_bom_items_to_json(bom_items: List[SolidPartSpec], json_path: str | Path
             "seq": it.seq,
             "code": it.code,
             "name": it.name,
+            "source_product_name": it.source_product_name or None,
+            "source_product_path": list(it.source_product_path),
             "qty": it.qty,
             "material": it.material,
             "unit_weight_kg": round(float(it.unit_weight_kg), 3),
@@ -420,6 +422,10 @@ def load_bom_items_from_json(json_path: str | Path, existing_bom: Optional[List[
                 remark=str(row.get("remark", orig.remark if orig else "")),
                 bbox=bbox,  # type: ignore
                 part_shape=orig.part_shape if orig else None,
+                # Only a current native geometry match can establish provenance;
+                # an imported JSON cannot self-assert a verified source name.
+                source_product_name=orig.source_product_name if orig else "",
+                source_product_path=orig.source_product_path if orig else (),
             )
         )
     return out
