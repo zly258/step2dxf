@@ -14,7 +14,7 @@
 
 **STEP2DXF** turns STEP parts and assemblies into editable engineering drawings using OpenCASCADE hidden-line removal, orthographic and isometric views, automatic dimensions, and assembly bills of materials. Use the desktop workbench or batch-convert models through the CLI.
 
-**Independent public engineering validation:** [Final report, sources and limitations](./docs/VALIDATION_REPORT.en.md). Covers public CAD across building facilities, HVAC, piping, electrical and mechanical equipment, including hundreds-solid assemblies, trimmed freeform bounds and selected occurrence drawings. Compare source geometry with actual drawings, native-DXF readback and annotation diagnostics; failures and partial BOM callout coverage are disclosed. Adds native XCAF product identity, source-visible edge callouts, and measured assembly leader routing, with explicit omitted labels and large-model timeouts.
+**Independent public engineering validation:** [Final report, sources and limitations](./docs/VALIDATION_REPORT.en.md). Covers public CAD across building facilities, HVAC, piping, electrical and mechanical equipment, including hundreds-solid assemblies, trimmed freeform bounds and selected occurrence drawings. Compare source geometry with actual drawings, native-DXF readback and annotation diagnostics; failures and partial BOM callout coverage are disclosed. Native product identity and source-visible callouts; full source fingerprints fix wrong-model cache collisions (actual fan span discrepancy 37.4 mm → 0.0000002 mm). Remaining precision limits, omitted labels and large-model timeouts are disclosed.
 
 ## Real output: from model to drawing
 

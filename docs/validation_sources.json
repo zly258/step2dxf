@@ -2075,5 +2075,121 @@
     "license": "README project-wide CERN-OHL-S-2.0; REUSE CAD glob does not explicitly list .stp, no geometry image or original files redistributed for this source",
     "license_url": "https://github.com/mekanika-dev/evo/blob/58d3d515883e4fd60c6dcca179da29f222ed77de/README.md#license",
     "validation_scope": "bounded actual CLI timeout; no DXF"
+  },
+  {
+    "name": "bearing_kfl08",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Mountings/KFL08/KFL08.step",
+    "license": "CC BY 3.0 per repository LICENSE-Assets",
+    "license_url": "https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "filename": "bearing_kfl08.step",
+    "bytes": 1187725,
+    "sha256": "938d5e7e596d5e9586e7b2d7cef89da3003d3cf734dbfa5ab39f6e790319c090",
+    "step_units": [
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)",
+      "SI_UNIT($,.RADIAN.)"
+    ],
+    "path_history": [
+      {
+        "sha": "b7b292a78388e117d7ac1ff9d9b7ee529a750fdd",
+        "author": "hasecilu",
+        "message": "KFL08 added"
+      }
+    ],
+    "metric_units": true,
+    "dataset": "source_cache_identity",
+    "validation_scope": "actual native CLI, independent DXF readback; original source geometry retained; collision padding only for bearing/fan"
+  },
+  {
+    "name": "fan_50mm",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Electrical%20Parts/fans/fan-50x50mm.step",
+    "license": "CC BY 3.0 per repository LICENSE-Assets",
+    "license_url": "https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "filename": "fan_50mm.step",
+    "bytes": 902022,
+    "sha256": "b7f373f7c01255e058d235b78d35cac39d2dc0d5765473ebb31f6febda9b53d8",
+    "step_units": [
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)",
+      "SI_UNIT($,.RADIAN.)"
+    ],
+    "path_history": [
+      {
+        "sha": "6f071a4bab37fff7784092548e6dbff21499b751",
+        "author": "WladIMirG",
+        "message": "INICIO"
+      },
+      {
+        "sha": "5a1ef878bf68140f28700b399f590f3e68c09f46",
+        "author": "Obijuan",
+        "message": "fan 50x50mm added"
+      }
+    ],
+    "metric_units": true,
+    "dataset": "source_cache_identity",
+    "validation_scope": "actual native CLI, independent DXF readback; original source geometry retained; collision padding only for bearing/fan"
+  },
+  {
+    "name": "sliding_window",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Architectural%20Parts/Windows/Sliding/Sliding_window.step",
+    "license": "CC BY 3.0 per repository LICENSE-Assets",
+    "license_url": "https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "filename": "sliding_window.step",
+    "bytes": 1125606,
+    "sha256": "7376c1a3d6c352e15c01d1eddde70526a0f36a212a48df988607935fcd64ba03",
+    "step_units": [
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)",
+      "SI_UNIT($,.RADIAN.)"
+    ],
+    "path_history": [
+      {
+        "sha": "6f071a4bab37fff7784092548e6dbff21499b751",
+        "author": "WladIMirG",
+        "message": "INICIO"
+      },
+      {
+        "sha": "56660e8dc65e1d326b112986ad36d00e38f33ff2",
+        "author": "Francisco-Rosa",
+        "message": "Changed folder"
+      }
+    ],
+    "metric_units": true,
+    "dataset": "source_cache_identity",
+    "validation_scope": "actual native CLI, independent DXF readback; original source geometry retained; collision padding only for bearing/fan"
+  },
+  {
+    "name": "hotend_mk8",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Electrical%20Parts/Hotend/MK8.step",
+    "license": "CC BY 3.0 per repository LICENSE-Assets",
+    "license_url": "https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "filename": "hotend_mk8.step",
+    "bytes": 3234890,
+    "sha256": "f4a503227b5af1af30af75d8647d65ce01a599aeae9c2cfb370774a48518cf8a",
+    "step_units": [
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)",
+      "SI_UNIT($,.RADIAN.)"
+    ],
+    "path_history": [
+      {
+        "sha": "6f071a4bab37fff7784092548e6dbff21499b751",
+        "author": "WladIMirG",
+        "message": "INICIO"
+      },
+      {
+        "sha": "d1f1cf4941adc702a0683ed58583c6e7b1814db7",
+        "author": "Daniel Stauffer",
+        "message": "fixed stl iges and step data"
+      },
+      {
+        "sha": "48b1f44e74db8ca67a317c5da6edfa2217b24de9",
+        "author": "Daniel Stauffer",
+        "message": "added MK8 extruder"
+      }
+    ],
+    "metric_units": true,
+    "dataset": "source_cache_identity",
+    "validation_scope": "actual native CLI, independent DXF readback; original source geometry retained; collision padding only for bearing/fan"
   }
 ]

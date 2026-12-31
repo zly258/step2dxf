@@ -180,7 +180,7 @@ class TestLayoutScaleAndDimBugfixes(unittest.TestCase):
         self.assertIn("_get_iso_axes(config)", src)
         self.assertIn("RgNLineVCompound()", src)
         self.assertIn("HLRBRep_PolyAlgo", src)
-        self.assertIn("hlr_v25", src)  # occurrence-edge evidence invalidates older HLR caches
+        self.assertIn("hlr_v26", src)  # content identity invalidates older HLR caches
 
     def test_global_preferences_isolation_strips_transient_model_state(self) -> None:
         """Verify save_global_preferences_json never leaks per-model view coords, section ratios, or manual annotations."""
@@ -298,9 +298,9 @@ class TestLayoutScaleAndDimBugfixes(unittest.TestCase):
             doc = ezdxf.readfile(str(dxf))
             self.assertGreater(float(doc.header["$DIMTXT"]), cfg.text_height_mm * 1.3)
 
-    def test_user_manual_exists_complete_and_staged_in_release(self):
+    def test_user_manual_exists_complete_and_slim_release_omits_docs(self):
         """Regression: detailed Chinese & English user manuals exist, cover DrawingConfig keys,
-        have i18n menu entries, and are staged alongside standalone EXE builds."""
+        have i18n menu entries, and slim standalone builds omit the docs tree."""
         import importlib.util
         import tempfile
         from pathlib import Path
@@ -326,8 +326,20 @@ class TestLayoutScaleAndDimBugfixes(unittest.TestCase):
             exe_dir = Path(td) / "dist_step2dxf"
             exe_dir.mkdir(parents=True, exist_ok=True)
             mod._stage_exe_runtime_files(root, exe_dir)
-            self.assertTrue((exe_dir / "docs" / "使用手册.md").is_file())
-            self.assertTrue((exe_dir / "docs" / "USER_GUIDE.md").is_file())
+            self.assertFalse((exe_dir / "docs").exists())
+            self.assertTrue((exe_dir / "projects" / "samples").is_dir())
+            self.assertTrue((exe_dir / "config").is_dir())
+            from zipfile import ZipFile
+            # Actual slim archive still honors release exclusions.
+            arc = mod.package_exe_zip(exe_dir, Path(td) / "slim.zip")
+            with ZipFile(arc) as zf:
+                names = zf.namelist()
+                self.assertTrue(any("/projects/samples/" in n for n in names))
+                self.assertFalse(any(n.lower().endswith((".dxf", ".md", ".py")) or "/docs/" in n for n in names))
+            from core.app_paths import online_user_manual_url
+            from urllib.parse import unquote
+            self.assertTrue(online_user_manual_url("en_US").endswith("/docs/USER_GUIDE.md"))
+            self.assertTrue(unquote(online_user_manual_url("zh_CN")).endswith("/docs/使用手册.md"))
 
     def test_dim_terminator_arrow_vs_oblique_slash_dxf_and_preview(self):
         """Regression: dim_terminator_style toggles between closed filled arrows (ARROW)

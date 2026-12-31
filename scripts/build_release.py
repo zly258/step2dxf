@@ -38,7 +38,7 @@ def _detect_preferred_occt_backend() -> str:
     return "OCP" if importlib.util.find_spec("OCP") is not None else "NONE"
 
 
-def clean_temp_artifacts(root: Path, clean_outputs: bool = True) -> None:
+def clean_temp_artifacts(root: Path, clean_outputs: bool = False) -> None:
     """Remove caches, obsolete folders, and optional output deliverables without deleting sample assets."""
     for folder in OBSOLETE_ROOT_DIRS:
         target = root / folder

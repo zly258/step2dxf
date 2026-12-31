@@ -9,6 +9,7 @@
 param(
     [string]$OutPath = "dist\step2dxf_v4.0.11_win64.7z",
     [switch]$ResetConfig,
+    [switch]$CleanOutputs,
     [switch]$KeepSwOpenGL,
     [string]$PythonExe = ""
 )
@@ -76,9 +77,10 @@ Write-Host "[2/3] 打包工具已就绪。" -ForegroundColor Green
 Write-Host "[3/3] 正在构建 EXE 并压缩发布包..." -ForegroundColor Cyan
 $BuildArgs = @(
     (Join-Path $RootDir "scripts\build_release.py"),
-    "--exe", "--format", "7z", "--clean-outputs",
+    "--exe", "--format", "7z",
     "--out", $OutPath
 )
+if ($CleanOutputs) { $BuildArgs += "--clean-outputs" }
 if ($ResetConfig) { $BuildArgs += "--reset-config" }
 if ($KeepSwOpenGL) { $BuildArgs += "--keep-sw-opengl" }
 

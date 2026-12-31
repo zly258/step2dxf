@@ -33,6 +33,7 @@ from typing import Any, Dict, List, Optional
 
 from core.app_paths import FRAMES_TEMPLATES_DIR, PROJECTS_DIR, SYMBOLS_TEMPLATES_DIR, resolve_app_resource
 from core.models import SolidPartSpec
+from core.source_identity import source_sha256
 
 
 @dataclass
@@ -243,8 +244,12 @@ def _legacy_workspace_matches(legacy_dir: Path, real_stp: Path) -> bool:
         return True
     name = real_stp.name
     for copy in step_copies:
-        if copy.name == name and (size is None or copy.stat().st_size == size):
-            return True
+        if copy.name == name and size is not None and copy.stat().st_size == size:
+            try:
+                if source_sha256(copy) == source_sha256(real_stp):
+                    return True
+            except OSError:
+                continue
     return False
 
 
@@ -308,10 +313,12 @@ def init_model_workspace(
     # Copy source STEP file into the workspace source/ folder if it exists and isn't already there
     if copy_source_step and real_stp.exists() and real_stp.is_file():
         dst_stp = source_dir / real_stp.name
-        if not dst_stp.exists() or dst_stp.stat().st_size != real_stp.stat().st_size:
+        if real_stp.resolve() != dst_stp.resolve():
             try:
-                shutil.copy2(real_stp, dst_stp)
-            except Exception:
+                if (not dst_stp.exists() or dst_stp.stat().st_size != real_stp.stat().st_size
+                        or source_sha256(dst_stp) != source_sha256(real_stp)):
+                    shutil.copy2(real_stp, dst_stp)
+            except OSError:
                 pass
         try:
             _write_source_identity(config_dir, real_stp.resolve(), real_stp.stat().st_size)

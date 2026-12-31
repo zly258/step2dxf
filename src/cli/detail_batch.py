@@ -10,20 +10,13 @@ from pathlib import Path
 from typing import Any
 
 from core.result_json import result_to_json_dict
+from core.source_identity import source_sha256
 from engine.pipeline_runner import StepToDxfPipeline
 from engine.step_reader import load_step_model, get_occ_shape, occ_backend_version
 
 _MAX_SELECTION = 100_000
 MAX_DETAIL_LIMIT = 100
 DEFAULT_DETAIL_LIMIT = 20
-
-
-def source_sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as f:
-        for block in iter(lambda: f.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def parse_part_seqs(spec: str) -> list[int]:

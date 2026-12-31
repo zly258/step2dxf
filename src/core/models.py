@@ -44,6 +44,7 @@ class LoadedStepModel:
     bom_items: List[SolidPartSpec]
     total_weight_kg: float
     solid_index: int = 0  # 0 = full model/assembly; >=1 = extracted individual sub-part
+    source_identity: str = ""  # Verified source snapshot for cached full-model conversion.
 
     @property
     def is_assembly(self) -> bool:

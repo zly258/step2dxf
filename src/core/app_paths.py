@@ -139,3 +139,9 @@ def open_directory_in_os(folder_path: str | Path) -> bool:
 FRAMES_DIR: Path = FRAMES_TEMPLATES_DIR
 SYMBOLS_DIR: Path = SYMBOLS_TEMPLATES_DIR
 DEFAULT_CONFIG_FILE: Path = DEFAULT_CONFIG_JSON
+
+
+def online_user_manual_url(lang: str) -> str:
+    from urllib.parse import quote
+    filename = "USER_GUIDE.md" if lang == "en_US" else "使用手册.md"
+    return "https://github.com/zly258/step2dxf/blob/master/docs/" + quote(filename)

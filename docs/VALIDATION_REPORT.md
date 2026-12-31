@@ -1,6 +1,45 @@
 # 真实公开 STEP 工程出图验证报告
 
-累计 **86 个 SHA256 不重复的公开原始 STEP 文件（原始长度单位毫米）**。本组新增4个多实体模型完成真实转换，另1个93MB完整大型机床超时；此前81例为历史独立测量，未声称全部复跑。原始模型和DXF不随报告分发。[来源、许可、哈希](validation_sources.json) · [本轮独立读回数据](validation_native_assembly.json) · [历史独立测量](validation_results.json)。
+来源清单累计 **90 条记录、89 个 SHA256 不重复的原始 STEP**（文件单位 mm；此前 FESTO 两个条目实际同 SHA，已纠正去重计数）。本组新增4个源完成实际转换；其余为历史测量或尝试，未全部复跑。原始模型和DXF不随报告分发。[来源及哈希](validation_sources.json) · [源身份与缓存实测](validation_source_cache.json) · [原生装配实测](validation_native_assembly.json) · [历史独立测量](validation_results.json)。
+
+## 源文件身份、批量缓存与工程出图安全
+
+**已复现严重错件风险**：旧版只凭文件名、大小、修改时间复用三维模型和 HLR。两个来自公共模型库的公制实物参考，KFL08轴承座（35实体，12.6×48×27 mm）和50 mm风扇（2实体，50×50×11 mm），分别复制为 `shared.step`，将较小风扇文件末尾补空白至同样1,187,725字节，并设相同 mtime。独立 OCCT 原始/碰撞副本的实体、面数量、原始包围盒与逐实例包围盒完全一致，未修改几何。先转轴承再转换风扇，旧版返回成功并命中缓存，实际上再次输出35件轴承。其DXF结构审计0错误、9/9内部线性定义点匹配，但**不是风扇的任何设计验证**。
+
+| 同进程真实 CLI 风扇转换 | 旧版 | 最终候选 |
+|---|---:|---:|
+| 缓存命中 | 是（错误） | 否（正确重新计算） |
+| 原始实体/输出BOM实体 | 2/35 | 2/2 |
+| 输出跨度 XYZ(mm) | 12.6×48×27 | 50×50×11 |
+| 实际可见图元 | 2,171 | 4,326 |
+| 原生线性定义点与显示值一致 | 9/9（错源） | 3/3（正确源） |
+| 真实三视图最大跨度差(mm) | **37.4** | **0.0000002** |
+| DXF独立结构审计错误/修复 | 0/0 | 0/0 |
+
+![源身份缓存错误实测：真实原始风扇及错误/正确DXF](images/public-validation/source_cache_collision.jpg)
+
+**修复**：流式完整源 SHA256，并保留文件名、大小、mtime；读取期间来源元数据改变即拒绝使用。HLR v26加入原生后端、完整精度的几何参数、子件号、可见线清理参数及中心线伸出长度，未识别来源的内存形体不跨对象缓存；旧缓存自动失效。模型缓存按图号、名称、材质及密度隔离；同名且内容和mtime一致的跨目录复制仍复用原生几何及 HLR，但重绑定当前源文件路径并复制可编辑BOM行。GUI提供的旧显示模型必须有当前源快照才复用。相同字节长度的新版本更新托管源副本；没有身份标记的旧目录以源内容比对，避免同名错绑。显式配置的标题字段保持原语义；碰撞试验沿用仓库配置中的示例标题 GB-302，并非风扇/轴承的源物料号。
+
+**实际冷热缓存**：同机实测（包括CLI、预览渲染及资源争用，非隔离性能基准）旧版轴承冷/热/跨目录复制 10.34/7.27/5.82 s，最终候选 8.51/7.33/6.08 s，复制仍命中 HLR。错误风扇“更快”6.08 s不计为提速；正确重新计算10.55 s。清空进程模型与HLR内存缓存、保持磁盘缓存后反向加载轴承，最终候选重新生成正确轴承而非风扇。未宣称整体性能加速。
+
+| 原始公制参考源 | 实体/面 | 实际BOM件号 | 气泡真实锚点 | 原生线性尺寸 | 三正交实际最大跨度差(mm) |
+|---|---:|---:|---:|---:|---:|
+| [KFL08轴承座](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Mountings/KFL08/KFL08.step) | 35/324 | 35/35 | 5/5 | 9/9 | **0.0410615**（左视48→47.959） |
+| [50×50 mm风扇](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Electrical%20Parts/fans/fan-50x50mm.step) | 2/93 | 2/2 | 2/2 | 3/3 | 0.0000002 |
+| [建筑滑动百叶窗](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Architectural%20Parts/Windows/Sliding/Sliding_window.step) | 56/368 | 56/56 | 30/30 | 16/16 | 0.0000002 |
+| [MK8挤出机](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Electrical%20Parts/Hotend/MK8.step) | 16/665 | 16/16 | 11/11 | 19/19 | 0.0000001 |
+
+109个实体全部实际BOM件号一致，47/47线性定义点及显示值匹配，48/48已生成气泡有实际可见源边锚点；仍有61个源实体未标气泡，不表示全标注。四个原始BRep有效、四张DXF独立读回0结构错误/0修复，未发现气泡文字包络交叠、直引线交叉或已测视图/表区域冲突。**轴承左视残差0.0411 mm，超过0.01 mm严格诊断目标，仍需进一步消隐校核**；其他三源不超过2.1e-7 mm。滑动窗、MK8实际CLI 11.869、10.536 s。测试中的表格材质、重量及技术字段依模板假设，未核验成品采购/制造尺寸、公差、非线性标注完整性或 Windows CAD 真机。
+
+![滑动窗及MK8真实原始STEP独立渲染与实际DXF](images/public-validation/source_cache_additional_models.jpg)
+
+图示原始模型源自 FreeCAD Library（固定提交398e284），资产 [CC BY 3.0](https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets)。贡献历史：KFL08 hasecilu（b7b292a）；风扇 Obijuan（5a1ef87）、WladIMirG（6f071a4）；滑动窗 Francisco-Rosa（56660e8）、WladIMirG（6f071a4；早期目录迁移记录）；MK8 Daniel Stauffer（48b1f44、d1f1cf4）、WladIMirG（6f071a4）。原始三维图独立原生网格化渲染；右侧工程图为实际保存DXF对应的CLI预览，不是模拟。源文件、哈希、逐实例及维度读回证据见 [源身份实测](validation_source_cache.json)。
+
+**打包安全**：默认构建脚本不再清理现有工作区和导出成果；清理必须显式 `--clean-outputs` 或 PowerShell `-CleanOutputs`。保留精简EXE不分发松散文档/DXF/项目源码约束，帮助菜单在无本地手册时打开对应语言的GitHub在线手册；源码包保留离线手册。真实临时精简ZIP测试核验不含上述禁止文件。未构建 Windows EXE 或发布 Release。
+
+**最终回归**：完整210项全部通过（133.12 s，1项第三方 pytest 弃用警告），其中原有冷热缓存墙钟比较及两项历史包装回归均通过。7项专项隔离复测也全部通过（5.30 s）；未降低性能或几何门槛。此前共享机器墙钟波动和中断记录仅保留于实测JSON。原93MB CNC整机超时仍在下文保留；本轮不是樊宁350例，没有取得其模型，也不声称已测试。
+
+复现：安装项目支持的 OCP 8.0.1.2，下载上表两个原始源，运行 `python scripts/validate_source_cache.py bearing.step fan.step --repo <checkout> --out-dir <new-empty-dir>`（在旧版上使用同一工具并指定旧checkout）。亦可使用常规 `main.py convert ...` 和 `scripts/validate_native_occurrence_dxf.py` 独立验收。
 
 ## 装配件号、可见边及引线质量专项
 

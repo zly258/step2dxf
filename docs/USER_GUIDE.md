@@ -60,9 +60,9 @@ External CAD requires the supported native kernel; incompatible/missing OCP or f
 ### 2.2 Building Standalone EXE + `.7z` Release
 Run `scripts\build_exe_7z.bat` on Windows, or:
 ```bash
-python scripts/build_release.py --exe --format 7z --clean-outputs --out dist/step2dxf_v4.0.11_win64.7z
+python scripts/build_release.py --exe --format 7z --out dist/step2dxf_v4.0.11_win64.7z
 ```
-All runtime directories (`assets/`, `config/`, `docs/`, `templates/`, `projects/samples/`) are bundled automatically.
+Packaging does not run tests. By default, existing workspaces and exports are preserved; `--clean-outputs` (PowerShell `-CleanOutputs`) is an explicit opt-in. The slim EXE archive contains `assets/`, `config/`, `templates/`, and `projects/samples/`, not loose documentation, DXF or project source. Help opens the language-specific online manual in the slim build; the source archive retains the offline manuals.
 
 ### 2.3 About dialog, startup notice and sponsor
 

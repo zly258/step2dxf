@@ -1,6 +1,45 @@
 # Real public STEP engineering-drawing validation
 
-The manifest covers **86 distinct SHA256-verified public original STEP sources with millimetre file length units**. Four new multi-solid models completed conversion; one 93 MB complete CNC machine timed out. The preceding 81 retain historical independent measurements, not full reruns. Original models/DXFs are not redistributed. [Sources and hashes](validation_sources.json) · [Current independent read-back data](validation_native_assembly.json) · [Historical measurements](validation_results.json).
+The inventory contains **90 records and 89 distinct original STEP SHA256 hashes** (declared millimetre file units; two earlier FESTO records shared one hash, now correctly counted). Four newly tested sources completed actual conversion; other records retain historical measurements or attempts, not full reruns. Models/DXFs are not redistributed. [Sources and hashes](validation_sources.json) · [Source-identity/cache measurements](validation_source_cache.json) · [Native assembly audits](validation_native_assembly.json) · [Historical measurements](validation_results.json).
+
+## Source identity, batch-cache correctness and drawing safety
+
+**Reproduced a wrong-model risk:** the previous model and HLR caches used only filename, byte size and modification time. Two authentic public metric reference models, a KFL08 bearing housing (35 solids, 12.6×48×27 mm) and a 50 mm fan (2 solids, 50×50×11 mm), were copied to separate paths named `shared.step`; trailing whitespace equalized the smaller fan to 1,187,725 bytes and both had the same mtime. Independent native reads of the originals and collision copies agreed exactly on solid/face counts, overall and occurrence envelopes. No geometry was changed. Converting the fan immediately after the bearing returned success and a cache hit but drew the 35-solid bearing again. Zero DXF structural audit errors and 9/9 consistent internal linear definition points did **not** validate the fan.
+
+| In-process, actual CLI fan conversion | Prior build | Final candidate |
+|---|---:|---:|
+| HLR cache hit | Yes (wrong) | No (correct recalculation) |
+| Source/output BOM solids | 2/35 | 2/2 |
+| Reported XYZ spans (mm) | 12.6×48×27 | 50×50×11 |
+| Actual visible drawing entities | 2,171 | 4,326 |
+| Native linear definition points and displayed values | 9/9 (wrong source) | 3/3 (correct source) |
+| Maximum actual orthographic span error (mm) | **37.4** | **0.0000002** |
+| Independent DXF structural errors/fixes | 0/0 | 0/0 |
+
+![Real cache collision: original fan and incorrect/correct DXFs](images/public-validation/source_cache_collision.jpg)
+
+**Repair:** stream the complete source SHA256 alongside filename, size and mtime; reject a change detected while fingerprinting/importing. HLR v26 includes native backend, full-precision geometry parameters, occurrence ID, visible-line cleaning and centerline overshoot; unidentified in-memory shapes do not share projections. Old cache entries are invalidated. Model cache entries distinguish drawing number/name, material and density. Copies in different directories with identical content, name and mtime still reuse native geometry and HLR, with the current path rebound and editable BOM rows copied. Previously displayed GUI geometry must match the input source snapshot. Same-length revisions refresh managed source copies; old unmarked directories compare content before reuse. Explicit template titles remain user-editable; the collision test reused the repository configuration's example GB-302 title, not a source-certified fan/bearing part number.
+
+**Measured cold/warm cache** (full observed CLI and preview time under shared-machine load, not isolated performance): bearing prior cold/warm/cross-directory 10.34/7.27/5.82 s, candidate 8.51/7.33/6.08 s. The identical copy still hit HLR. The incorrect prior fan's 6.08 s is not a performance gain; correct recomputation took 10.55 s. Clearing process model/HLR memory but retaining disk cache then reloading the bearing also drew the correct bearing. No overall speedup claim.
+
+| Original metric reference | Solids/faces | Actual BOM IDs | Actual source-edge anchors | Native linear dimensions | Maximum actual orthographic span difference (mm) |
+|---|---:|---:|---:|---:|---:|
+| [KFL08 bearing housing](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Mountings/KFL08/KFL08.step) | 35/324 | 35/35 | 5/5 | 9/9 | **0.0410615** (left view 48→47.959) |
+| [50×50 mm fan](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Electrical%20Parts/fans/fan-50x50mm.step) | 2/93 | 2/2 | 2/2 | 3/3 | 0.0000002 |
+| [Architectural sliding louvered window](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Architectural%20Parts/Windows/Sliding/Sliding_window.step) | 56/368 | 56/56 | 30/30 | 16/16 | 0.0000002 |
+| [MK8 extruder](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Electrical%20Parts/Hotend/MK8.step) | 16/665 | 16/16 | 11/11 | 19/19 | 0.0000001 |
+
+All 109 original occurrence IDs matched the actual BOM rows, 47/47 native linear definition points and displayed values agreed, and 48/48 generated balloons had the proven source-visible anchors. Another 61 source solids did not receive balloons; labeling is not complete. Four original BReps were valid and all four native DXFs independently reopened with zero structural audit errors/fixes; no tested balloon text overlaps, proper straight-leader crossings or view/table-region conflicts were found. **The bearing left view retains 0.0411 mm residual, exceeding the strict 0.01 mm diagnostic target and requiring further HLR review.** The other three sources were within 2.1e-7 mm. Window and MK8 actual CLI times: 11.869 and 10.536 s. Template material, weight and technical fields are assumptions; procurement/manufacturing dimensions, GD&T, non-linear annotation completeness and Windows CAD were not certified.
+
+![Real window and MK8: independent original STEP rendering and actual DXF](images/public-validation/source_cache_additional_models.jpg)
+
+Original FreeCAD Library assets (fixed revision 398e284): [CC BY 3.0](https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets). Contributor history: KFL08 hasecilu (b7b292a); fan Obijuan (5a1ef87) and WladIMirG (6f071a4); window Francisco-Rosa (56660e8) and WladIMirG (6f071a4; path migration history); MK8 Daniel Stauffer (48b1f44, d1f1cf4) and WladIMirG (6f071a4). Source renders use independent native tessellation; drawings are actual CLI previews of saved DXFs, not mockups. [Source identity and per-occurrence/dimension evidence](validation_source_cache.json).
+
+**Packaging safety:** default wrappers preserve existing workspaces/exports; cleanup requires explicit `--clean-outputs` or PowerShell `-CleanOutputs`. Slim EXE archives continue to exclude loose docs, DXFs and project source. Help opens the language-specific online manual if no local manual exists; source packages retain offline manuals. The temporary actual slim ZIP was tested for these exclusions. No Windows EXE build or release published.
+
+**Final regression:** all 210 tests passed (133.12 s; one third-party pytest deprecation warning), including the original cold/warm wall-clock comparison and both former packaging failures. The 7 isolated targeted tests also passed (5.30 s). No performance or quality threshold was weakened. Prior shared-machine timing variability and the interruption are recorded in the measurement JSON. The prior 93 MB CNC whole-machine timeout remains disclosed below. These are not the Fan Ning 350 examples; those models were not obtained or tested.
+
+Reproduce on OCP 8.0.1.2: download both original sources above and run `python scripts/validate_source_cache.py bearing.step fan.step --repo <checkout> --out-dir <new-empty-dir>` (same script pointed at the old checkout for comparison). Normal `main.py convert ...` and `scripts/validate_native_occurrence_dxf.py` support independent verification.
 
 ## Native occurrence identity, visible edges and route quality
 

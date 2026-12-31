@@ -20,6 +20,7 @@ from core.app_paths import DEFAULT_HLR_CACHE_DIR, PROJECTS_DIR
 from core.arc_geometry import ccw_arc_extrema
 from core.config_manager import DEFAULT_CONFIG, ISO_VIEW_DIRECTION_PRESETS, DrawingConfig, ViewName
 from core.locked_lru import LockedLRUCache
+from core.source_identity import source_file_identity
 from core.models import Arc2D, Circle2D, FeatureSummary3D, ProjectedView2D, Segment2D
 from engine.occ_guard import occ_locked
 
@@ -76,31 +77,26 @@ def _compute_step_file_signature(
     base_file = raw_str.split("#")[0]
     sub_tag = raw_str.split("#")[1] if "#" in raw_str else f"seq_{solid_seq}"
 
-    if base_file:
-        p = Path(base_file)
-        if p.exists() and p.is_file():
-            st = p.stat()
-            h.update(p.name.encode("utf-8"))
-            h.update(f"::{st.st_size}::{st.st_mtime_ns}::{sub_tag}".encode("utf-8"))
-        else:
-            h.update(f"{Path(base_file).name}::{sub_tag}".encode("utf-8"))
-    else:
-        h.update(f"in_memory_shape::{sub_tag}".encode("utf-8"))
-
-    iso_d = getattr(config, "iso_view_dir", "SE") or "SE"
-    hlr_m = str(getattr(config, "hlr_mode", "EXACT") or "EXACT").upper()
-    sec_r = float(getattr(config, "section_aa_ratio", 0.0) or 0.0)
-    sec_dir = str(getattr(config, "section_aa_dir", "HORIZONTAL") or "HORIZONTAL")
-    sec_mode = str(getattr(config, "section_aa_mode", "FULL") or "FULL")
-    det_cx = float(getattr(config, "detail_b_cx_ratio", 0.0) or 0.0)
-    det_cy = float(getattr(config, "detail_b_cy_ratio", 0.0) or 0.0)
-    det_r = float(getattr(config, "detail_b_radius_mm", 0.0) or 0.0)
-    det_s = float(getattr(config, "detail_b_scale", 2.0) or 2.0)
-    h.update(
-        f"::hlr_v25::{hlr_m}::{int(bool(skip_hidden_lines))}::{config.angular_deflection_rad:.4f}::{config.chordal_deflection_mm:.4f}::{config.min_edge_length_mm:.4f}"
-        f"::{config.hatch_pattern}::{config.hatch_angle_deg:.1f}::{config.hatch_pitch_mm:.2f}"
-        f"::{iso_d}::{sec_r:.3f}::{sec_dir}::{sec_mode}::{det_cx:.3f}::{det_cy:.3f}::{det_r:.1f}::{det_s:.2f}".encode("utf-8")
-    )
+    if not base_file or not Path(base_file).is_file():
+        # An in-memory/unverified shape has no content identity. Never share
+        # projections across such shapes (their nominal tag may be identical).
+        return ""
+    h.update(source_file_identity(base_file).encode("utf-8"))
+    from engine.step_reader import occ_backend_version
+    settings = {
+        "version": "hlr_v26", "backend": occ_backend_version(),
+        "solid_seq": solid_seq, "sub_tag": sub_tag,
+        "skip_hidden_lines": bool(skip_hidden_lines),
+    }
+    for key in ("iso_view_dir", "hlr_mode", "angular_deflection_rad",
+                "chordal_deflection_mm", "min_edge_length_mm",
+                "visible_overkill_buffer_mm", "centerline_overshoot_mm",
+                "hatch_pattern", "hatch_angle_deg", "hatch_pitch_mm",
+                "section_aa_ratio", "section_aa_dir", "section_aa_mode",
+                "detail_b_cx_ratio", "detail_b_cy_ratio", "detail_b_radius_mm",
+                "detail_b_scale", "detail_b_parent"):
+        settings[key] = getattr(config, key, None)
+    h.update(json.dumps(settings, sort_keys=True, separators=(",", ":")).encode("utf-8"))
     return h.hexdigest()[:24]
 
 

@@ -54,6 +54,7 @@ from dxf.hole_table import draw_coordinate_hole_table
 from engine.broken_view import apply_broken_view_if_needed
 from dxf.view_layout import layout_orthographic_views
 from core.locked_lru import LockedLRUCache
+from core.source_identity import source_file_identity
 from engine.feature_extractor import FeatureSummary3D, recognize_3d_features
 from engine.hlr_projector import project_three_views
 from engine.section_slicer import build_detail_view_b, build_section_view_aa
@@ -63,17 +64,31 @@ from engine.step_reader import load_step_model, get_occ_shape, compute_exact_bbo
 # without retaining every STEP opened in a long session.
 LOADED_MODEL_CACHE_MAX = 8
 _LOADED_MODEL_CACHE_LOCK = threading.RLock()
-_LOADED_MODEL_CACHE: LockedLRUCache[str, Tuple[LoadedStepModel, FeatureSummary3D]] = LockedLRUCache(
+_LOADED_MODEL_CACHE: LockedLRUCache[tuple, Tuple[LoadedStepModel, FeatureSummary3D]] = LockedLRUCache(
     LOADED_MODEL_CACHE_MAX, lock=_LOADED_MODEL_CACHE_LOCK
 )
 
 
 def compute_loaded_model_cache_key(step_path: str | Path) -> str:
-    """Stable in-memory model cache key: file name + size + mtime, not the absolute path."""
-    raw = str(step_path).split("#")[0]
-    p = Path(raw)
-    st = p.stat()
-    return f"{p.name}::{st.st_size}::{st.st_mtime_ns}"
+    """Content-aware model key; identical copies still share an identity."""
+    return source_file_identity(str(step_path).split("#", 1)[0])
+
+
+def _clone_loaded_for_source(model: LoadedStepModel, step_path: str | Path) -> LoadedStepModel:
+    """Reuse native topology, not another file's workspace or editable BOM objects."""
+    result = copy.copy(model)
+    result.file_path = str(step_path)
+
+    def bind(shape):
+        return {**shape, "path": str(step_path)} if isinstance(shape, dict) else shape
+
+    result.shape = bind(model.shape)
+    result.bom_items = []
+    for item in model.bom_items:
+        cloned = copy.copy(item)
+        cloned.part_shape = bind(item.part_shape)
+        result.bom_items.append(cloned)
+    return result
 
 
 def clear_loaded_model_cache() -> None:
@@ -820,38 +835,51 @@ class StepToDxfPipeline:
             self.config.save_json(ws_paths.drawing_config_json)
 
         tracker.begin_stage(PipelineStage.STEP_IMPORT, f"正在读取 STEP 模型: {p_stp.name}")
-        cache_key = ""
+        cache_key = None
+        use_dno = None if "_" in p_stp.stem else self.config.preset_drawing_no
+        use_pname = None if "_" in p_stp.stem else self.config.preset_part_name
+        # Source-derived rows depend on these values, even with identical geometry.
         if p_stp.exists():
-            cache_key = compute_loaded_model_cache_key(p_stp)
+            cache_key = (compute_loaded_model_cache_key(p_stp), use_dno, use_pname,
+                         self.config.material_name, self.config.steel_density_kg_mm3)
+
+        # The GUI may pass a previously displayed model. Its source snapshot
+        # must still match before any geometry or raw projections are reused.
+        if cached_model is not None and (not cache_key or cached_model.source_identity != cache_key[0]):
+            cached_model = None
+            cached_features = None
+            cached_raw_views = None
 
         cached_pair = None
         if cache_key and not force_recalculate_hlr and cached_model is None:
             cached_pair = _LOADED_MODEL_CACHE.get(cache_key)
 
         if cached_model is not None and not force_recalculate_hlr:
-            loaded = cached_model
+            loaded = _clone_loaded_for_source(cached_model, step_path)
             features_3d = cached_features or recognize_3d_features(loaded.shape)
         elif cached_pair is not None:
             loaded_cached, feat_cached = cached_pair
-            loaded = copy.copy(loaded_cached)
-            loaded.bom_items = list(loaded_cached.bom_items)
+            loaded = _clone_loaded_for_source(loaded_cached, step_path)
             features_3d = feat_cached
         else:
-            use_dno = None if "_" in p_stp.stem else self.config.preset_drawing_no
-            use_pname = None if "_" in p_stp.stem else self.config.preset_part_name
             loaded = load_step_model(
                 step_path,
                 drawing_no=use_dno,
                 part_name=use_pname,
                 material=self.config.material_name,
+                density_kg_mm3=self.config.steel_density_kg_mm3,
             )
+            if cache_key:
+                if compute_loaded_model_cache_key(p_stp) != cache_key[0]:
+                    raise OSError(f"STEP source changed during native import: {p_stp}")
+                loaded.source_identity = cache_key[0]
             tracker.begin_stage(PipelineStage.FEATURE_3D, "正在提取三维特征与 BOM 清单...")
             # A selected-occurrence sheet is independent of assembly-level
             # features. Avoid expensive global recognition in this path.
             if not part_seq:
                 features_3d = cached_features or recognize_3d_features(loaded.shape)
                 if cache_key:
-                    _LOADED_MODEL_CACHE[cache_key] = (copy.copy(loaded), features_3d)
+                    _LOADED_MODEL_CACHE[cache_key] = (_clone_loaded_for_source(loaded, step_path), features_3d)
 
         bom_override = str(custom_bom_json) if custom_bom_json else self.config.custom_bom_json_path
         if part_seq and (bom_override or self.config.custom_bom_rows):

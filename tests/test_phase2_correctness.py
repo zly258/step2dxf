@@ -226,7 +226,7 @@ class TestPublishScriptSafety(unittest.TestCase):
             pycache.mkdir(parents=True)
             (pycache / "mod.pyc").write_text("x", encoding="utf-8")
 
-            build_release.clean_temp_artifacts(root, clean_workspaces=False)
+            build_release.clean_temp_artifacts(root)
             self.assertTrue(keep.is_file())
             self.assertEqual(cfg.read_text(encoding="utf-8"), custom_cfg)
             self.assertTrue(out_file.is_file())
@@ -234,19 +234,14 @@ class TestPublishScriptSafety(unittest.TestCase):
             self.assertFalse(dist.exists())
             self.assertFalse(pycache.exists())
 
-            with patch.object(build_release, "ensure_logo_assets"), patch.object(
-                build_release, "ensure_builtin_dxf_templates"
-            ), patch.object(build_release, "ensure_builtin_dxf_symbol_templates"), patch.object(
-                build_release, "ensure_builtin_example_step_models"
-            ), patch.object(build_release, "configure_logging"):
-                build_release.prepare_builtin_assets(root, reset_config=False, reset_templates=False)
+            build_release._reset_config_if_needed(root, reset_config=False)
 
             self.assertEqual(cfg.read_text(encoding="utf-8"), custom_cfg)
             self.assertTrue(custom_frame.is_file())
             self.assertFalse((root / "projects" / "drawing_config.json").exists())
             self.assertTrue(keep.is_file())
 
-            build_release.clean_temp_artifacts(root, clean_workspaces=True)
+            build_release.clean_temp_artifacts(root, clean_outputs=True)
             self.assertFalse(ws.exists())
             self.assertTrue(samples.exists())
             self.assertTrue((samples / "sample.stp").is_file())
@@ -254,12 +249,7 @@ class TestPublishScriptSafety(unittest.TestCase):
             self.assertEqual(cfg.read_text(encoding="utf-8"), custom_cfg)
             self.assertFalse(out_file.exists())
 
-            with patch.object(build_release, "ensure_logo_assets"), patch.object(
-                build_release, "ensure_builtin_dxf_templates"
-            ), patch.object(build_release, "ensure_builtin_dxf_symbol_templates"), patch.object(
-                build_release, "ensure_builtin_example_step_models"
-            ), patch.object(build_release, "configure_logging"):
-                build_release.prepare_builtin_assets(root, reset_config=True, reset_templates=False)
+            build_release._reset_config_if_needed(root, reset_config=True)
 
             data = json.loads(cfg.read_text(encoding="utf-8"))
             self.assertIsInstance(data, dict)

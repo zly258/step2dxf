@@ -5224,7 +5224,12 @@ class Step2DxfPySideWindow(QMainWindow):
         if not manual_path.is_file():
             manual_path = resolve_app_resource("docs/USER_GUIDE.md")
         if not manual_path.is_file():
-            QMessageBox.information(self, tr("dlg_manual_title", self.lang), tr("dlg_manual_missing", self.lang))
+            # Standalone slim distribution intentionally omits the docs tree.
+            # Only the user's Help menu action triggers this browser link.
+            from core.app_paths import online_user_manual_url
+            online = online_user_manual_url(self.lang)
+            if not QDesktopServices.openUrl(QUrl(online)):
+                QMessageBox.information(self, tr("dlg_manual_title", self.lang), online)
             return
 
         md_text = manual_path.read_text(encoding="utf-8", errors="replace")
