@@ -14,7 +14,7 @@
 
 **STEP2DXF** 将 STEP 零件和装配体转换为可编辑的二维工程图：使用 OpenCASCADE 精确消隐、多视图投影、自动尺寸、装配序号及 BOM，支持桌面工作台和命令行批量出图。
 
-**真实公开工程模型验证：** [最终测试报告、来源与失败说明](./docs/VALIDATION_REPORT.md)。覆盖建筑设施、暖通、工业管道、电气、机械传动等真实公开 CAD，以及数百实体装配、自由曲面边界与指定原始件号详图；展示原模型与实际出图、独立 DXF 读回、原生尺寸和冲突诊断，明确说明未通过与部分件号覆盖。
+**真实公开工程模型验证：** [最终测试报告、来源与失败说明](./docs/VALIDATION_REPORT.md)。覆盖建筑设施、暖通、工业管道、电气、机械传动等真实公开 CAD，以及数百实体装配、自由曲面边界与按原始件号分页批量详图；展示原模型与实际出图、独立 DXF 读回、原生尺寸和冲突诊断，明确说明未通过与部分件号覆盖。
 
 ## 实际出图：三维模型到工程图
 
@@ -64,7 +64,7 @@ flowchart TB
 
 ## 安装
 
-前置：Python 3.10+。几何内核 `cadquery-ocp` 通过 pip 安装，无需 conda。
+前置：Python 3.10+。外部工程 STEP 必须使用受支持的原生几何内核 `cadquery-ocp>=8.0.1,<8.1`（pip 安装，无需 conda）；旧/缺失内核或导入失败明确报错，不静默改用内部样例文本桥。
 
 ```bash
 pip install -r requirements.txt
@@ -97,6 +97,8 @@ python main.py convert "projects/samples/01_平焊法兰_DN50_PN16.stp" -o outpu
 | `python main.py` | 启动 PySide6 桌面工作台（等价 `--gui`） |
 | `python main.py convert <input.stp> -o <out.dxf>` | 单模型转换 DXF（支持 `--mode`、`--views`、`--paper`、`--pdf-color`/`--pdf-bw`、`--json` 等） |
 | `python main.py convert assembly.step --part-seq 38 -o detail.dxf --json` | 按原始BOM序号单独出一张零件详图（先用inspect或总览JSON查询序号） |
+| `python main.py convert assembly.step --part-seqs 2,4-6 --out-dir details --export-png` | 选择原BOM件号/区间，生成有分页和逐件状态的独立详图 |
+| `python main.py convert assembly.step --missing-from overview.json --out-dir missing --detail-limit 20` | 核对源SHA及原BOM顺序，按总览未标件号出详图；续跑使用返回的 `next_offset` |
 | `python main.py batch <输入目录> --out-dir <输出目录>` | 批量转换目录内全部 STEP |
 | `python main.py inspect <input.stp> --json` | 仅分析（装配判定、实体数、3D 包围盒、BOM 与孔特征），不渲染 DXF |
 | `python main.py --ai-schema` | 输出 AI Agent 可用的 JSON 工具 schema |

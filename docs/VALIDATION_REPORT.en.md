@@ -1,8 +1,60 @@
-# Independent public STEP engineering drawing validation
+# Real public STEP engineering-drawing validation
 
-The source manifest now contains **73 unique public STEP files declaring metric mm**, identified by SHA256. Thirteen new files were fully run; the prior square-round transition and lead screw controls and four selected real pump occurrence sheets were rechecked. The earlier 23 and 37 cohorts remain separate historical measurements, not a claim that every prior file was fully rerun. Original STEP and DXF files are not redistributed. [Pinned sources, licenses, and attribution](validation_sources.json) · [Independent native-DXF evidence](validation_results.json).
+The source manifest covers **81 distinct SHA256-verified, original metric STEP sources**. The eight new cases were rerun using the supported native backend, plus 11 selected occurrence detail sheets on the real pump and caliper. The earlier 73 cases retain their independent historical measurements, not a claim of complete reruns. Original models and DXFs are not redistributed. [Sources, licenses and hashes](validation_sources.json) · [Independent read-back data](validation_results.json).
 
-## Source-geometry quality and selected occurrence details
+## Native geometry gate, BOM envelopes and paginated detail export
+
+### A text bridge is not native engineering CAD
+
+On the same SHA256-verified 355-solid pedal pump, the preceding application silently fell back to the text bridge under incompatible OCP 7.8.1.1 and reported only 65 occurrences; the real digital caliper has 30 native solids, versus 21 reported by the old bridge, with substantial projection errors. The current candidate under that old runtime returns JSON `unsupported_native_backend_version`, exit 2, **no DXF**. External STEP with an unavailable or failed native import also explicitly errors. The special bridge for marked internal generated samples remains. Actual supported runtime: OCP 8.0.1.2. JSON identifies the backend, source topology validity and review status. A native invalid BRep is reference-only, distinct from runtime/transfer failure. A valid transferred BRep is not proof of complete source transfer or manufacturing authorization; a public source STEP emitted unresolved-reference warnings, and original design data still requires review.
+
+![Actual legacy bridge vs native digital caliper](images/public-validation/detail_native_backend_caliper.jpg)
+
+### Native occurrence envelopes instead of inflated fast bounds
+
+Every assembly occurrence uses native OCCT `AddOptimal` at 0.001 mm display precision, without forcing a 1 mm minimum. On the real 355-solid pump, old/new displayed extent differences exceed 0.1 mm on 96 occurrences and 1 mm on 19, maximum 4.9 mm. Original item 55 changes from 6.7×37.9×37.9 to 3×35×35 mm, consistent with its independent detail. Item 73 changes 22.9×22.9 to 22×22 mm. These are **world-axis bounding extents**, not stock cut dimensions, physical wall thickness or local dimensions. Trimmed freeform envelopes may remain conservative. Existing bounded support-plane refinement remains available when generating actual individual details; no expensive freeform extrema loop on every BOM row.
+
+The same native 355-solid source in an isolated bounds-stage A/B/B/A test: old `Add_s` median 0.038 s, uncached `AddOptimal` 8.080 s, a roughly eight-second accuracy cost, not an overall speedup. Cache reuse requires a strongly retained native TShape, exact linear transform/orientation and IsPartner; only translation changes the coordinates. Independent cached-versus-uncached comparison across all 355 solids and eight new sources gives maximum coordinate difference 1e-7 mm (pump 5.7e-14), with every three-decimal BOM extent identical. Shared-cloud A/B/B/A timings 9.46/8.32/7.60/8.26 s are observations, not a general speed claim.
+
+### Selected original occurrence detail batches
+
+```bash
+python main.py convert pump.step --mode assembly_only --json --json-out overview.json -o pump.dxf
+python main.py convert pump.step --part-seqs 38,39,55,73 --detail-limit 20 --out-dir selected_details --export-png --json
+python main.py convert pump.step --missing-from overview.json --detail-limit 20 --detail-offset 0 --out-dir missing_details --export-png
+```
+
+- Comma lists and inclusive ascending ranges select original IDs without guessing geometry. Default page size 20, maximum 100; continue the same selection with the manifest's `next_offset`.
+- Missing-item selection validates actual source SHA256, native backend/ordered-envelope fingerprint and the complete original BOM partition. Stale or legacy overview JSON, a different source or BOM override is rejected. One source load per batch; each occurrence is isolated. Missing IDs are recorded and processing continues, partial failure exits nonzero. Existing drawings/manifests are not overwritten; only explicitly requested artifacts are exported, without implicit workspace copies.
+- The actual 355-solid pump overview retains 22 callouts and 333 unannotated IDs. Explicit 38/39/55/73 produced four details and 999 failed explicitly. Missing-ID pages 1 (3,4) and 2 (5,6) produced four details; `next_offset` 2→4, 329 still outstanding. No full assembly-detail coverage claim. A separate 30-solid caliper produced details 1/4/10.
+- **11 detail DXFs, zero structural audit errors; all 11 native source occurrences valid; 51/51 native linear dimension endpoint and displayed rounding checks pass.** Caliper item 1 has one origin-label / 9.5 dimension text overlap; the other details have no detected label-envelope collision in this check. Engineering review remains necessary. Each original ID, independent source spans and detailed read-back metrics are in the validation data.
+
+![Actual missing-item detail pages](images/public-validation/detail_pump_missing_pages.jpg)
+
+![Actual selected caliper occurrence details](images/public-validation/detail_caliper_selected.jpg)
+
+### Eight additional actual public sources
+
+With the same supported OCP 8.0.1.2, both unmodified baseline and final candidate actually generated DXF for 8/8 cases; all eight source BReps valid and all orthographic-span diagnostics pass, **107/107** native linear definition-point and display-rounding checks agree, independent ezdxf audits zero errors/fixes, zero label-envelope overlap / outline contacts in this check. Metric source declaration is not a claim of complete manufacturing semantics or dimension coverage. Diagnostic threshold unchanged: max(0.0002, min(0.05, 0.1% source span)) mm, not a manufacturing tolerance. NIST archive drawing-specific reuse rights unconfirmed: metrics and link only. Actual CLI times are finite concurrent observations, not isolated performance benchmarks.
+
+| Original model | Solids/faces | Verified linear dimensions | Callout coverage | Maximum orthographic span difference (mm) | CLI A/B seconds |
+|---|---:|---:|---:|---:|---:|
+| [Anti-backlash nut assembly](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Mountings/T8_screw_nut/Anti_backlash_nut/T8_antibacklash_nut.step) | 3/136 | 3/3 | 3/3 | 2e-07 | 60.8/47.1 |
+| [Digital caliper](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Industrial%20Design/Hand%20tools/Measuring%20tools/Digital_caliper/Digital_caliper.step) | 30/1847 | 15/15 | 30/30 | 1e-07 | 37.6/30.2 |
+| [DHB12 motor driver](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Electrical%20Parts/Motor%20Drivers/DHB12/DHB12.stp) | 42/289 | 14/14 | 42/42 | 2.13e-14 | 24.7/21.1 |
+| [Structural glazing assembly](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Architectural%20Parts/Windows/Glass-skin/Structural%20glazing.step) | 31/262 | 14/14 | 31/31 | 4.55e-13 | 19.2/14.4 |
+| [Drawer cabinet](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Industrial%20Design/Storage/GenericDrawers_1000x600x900mm.step) | 1/57 | 18/18 | — | 2.27e-13 | 19.9/10.7 |
+| [Steel connector SAE380](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Industrial%20Design/Connectors/Ironsmith%20Parts/SAE380_80_2.step) | 1/66 | 24/24 | — | 1.86e-11 | 14.2/8.6 |
+| [Double shutter-door assembly](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Architectural%20Parts/Doors/Shutter/Double%20doors%20with%20shutters%20and%20trim.step) | 100/1260 | 15/15 | 100/100 | 2e-07 | 42.3/38.3 |
+| [Spectrometer rear plate (NIST archive)](https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/CMU/spectrometer/rear_plate_36.hh.sat.stp) | 1/80 | 4/4 | — | 8.88e-16 | 9.9/8.6 |
+
+![100-solid shutter door and 31-solid glazing actual drawings](images/public-validation/detail_building_actual.jpg)
+
+Public images show corresponding previews of actually generated CLI DXFs, independently read back. FreeCAD Library assets CC BY 3.0: caliper contributor hasecilu; architectural contributor WladIMirG (path revision yorikvanhavre). Teog pump CERN-OHL-S-2.0 (source LICENSE); exact source and credits in the manifest. Original assets are not redistributed. Template material, weight, technical requirements and roughness remain editable assumptions, not source certification.
+
+Final full regression 202 tests: **200 passed, two historical packaging failures** (manual EXE staging; obsolete clean_workspaces argument), unchanged release policy. Corrected the unrelated startup state-path test's checkout-name assumption to validate the supplied path contract. Added native backend rejection, SHA/ordered identity, pagination and isolated failure/no-overwrite tests, plus shared native topology envelope regression.
+
+## Historical geometry quality and selected-part details (13 models)
 
 New FreeCAD Library and NIST VDS/STI engineering archive sources cover structural sheet, HVAC, connectors, electrical mounts, equipment, assemblies and mechanical components. NIST archive models are reference design data, not claims of operational plants or certified machinery. Third-party rights on those archival source designs have not been individually established, so only measurements and links are published, not their geometry images. Files declare mm; no conversion from inch-based source files was performed, and nominal design intent is not assumed.
 

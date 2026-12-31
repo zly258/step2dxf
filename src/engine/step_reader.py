@@ -6,8 +6,8 @@ with Windows non-ASCII/Chinese file path protection and structured B-Rep topolog
 When `STEPControl_Reader` succeeds, the file is loaded once and the native `TopoDS_Shape` is stored as
 `shape["occ_shape"]` (plus path / solid_seq metadata for HLR cache keys). Application-level lengths are
 millimetres. The already-read STEP text is also scanned in memory for analytic CIRCLE / cylinder records
-(used when the B-Rep has no cylindrical faces, as with this project's generated samples). The full
-``load_step_via_occ_bridge`` fallback is used only when cadquery-ocp (OCP) is missing or the native read fails.
+(used when the B-Rep has no cylindrical faces, as with this project's generated samples). The textual bridge is limited to explicitly identified internal generated samples.
+External engineering files must have native geometry; no approximate textual fallback.
 """
 
 from __future__ import annotations
@@ -42,6 +42,27 @@ except ImportError:
     TopoDS_Shape = Any
 
 _LOG = logging.getLogger("step2dxf.step_reader")
+
+
+class NativeGeometryError(ValueError):
+    """A real engineering STEP could not establish native BRep geometry."""
+
+    def __init__(self, code: str, message: str):
+        super().__init__(message)
+        self.code = code
+
+
+def occ_backend_version() -> str | None:
+    try:
+        import OCP
+        return str(getattr(OCP, "__version__", "unknown"))
+    except (ImportError, OSError):
+        return None
+
+
+def _is_builtin_step_sample(step_text: str) -> bool:
+    return ("STEP AP214 Generator" in step_text[:1200]) or ("'step2dxf'" in step_text[:1200])
+
 
 _LENGTH_UNIT_ENTITY_RE = re.compile(
     r"#(\d+)\s*=\s*(\([^;]*?LENGTH_UNIT\s*\(\s*\)[^;]*?\)|[^;]*?LENGTH_UNIT[^;]*?)\s*;",
@@ -354,9 +375,10 @@ def _refine_trimmed_surface_bounds(shape: Any, bounds: Tuple[float, ...]) -> Tup
     return tuple(refined)
 
 
-def compute_exact_bbox_pyocc(shape: Any, *, optimal: bool = False) -> Tuple[float, float, float, float, float, float]:
+def compute_exact_bbox_pyocc(shape: Any, *, optimal: bool = False, refine_trimmed: bool = True) -> Tuple[float, float, float, float, float, float]:
     """Compute BRep bounds. Main drawing extents use tight geometry; inner
-    component indexing uses the conservative fast envelope for performance."""
+    component indexing can use the native optimal envelope without the optional
+    expensive six-plane support refinement."""
     with occ_locked():
         bbox = Bnd_Box()
         if optimal:
@@ -376,13 +398,38 @@ def compute_exact_bbox_pyocc(shape: Any, *, optimal: bool = False) -> Tuple[floa
             float(cmax.Y()),
             float(cmax.Z()),
         )
-        if optimal:
+        if optimal and refine_trimmed:
             try:
                 return _refine_trimmed_surface_bounds(shape, bounds)
             except Exception:
                 # Native extrema are optional; do not invent tighter limits.
                 _LOG.debug("Trimmed-surface support refinement unavailable", exc_info=True)
         return bounds
+
+
+def _native_occurrence_bbox(shape: Any, cache: dict) -> Tuple[float, ...]:
+    """Reuse an optimal envelope only for the same native TShape and exact
+    linear transform. Translation changes its coordinates, not its spans.
+    The dict holds strong topology handles; IsPartner checks identity before
+    reuse. Rotated/scaled or distinct topology is recalculated.
+    """
+    try:
+        trsf = shape.Location().Transformation()
+        matrix = trsf.VectorialPart()
+        linear = tuple(matrix.Value(i, j) for i in (1, 2, 3) for j in (1, 2, 3))
+        shift = trsf.TranslationPart()
+        xyz = (shift.X(), shift.Y(), shift.Z())
+        key = (shape.TShape(), linear, shape.Orientation())
+        previous = cache.get(key)
+        if previous and shape.IsPartner(previous[0]):
+            old_xyz, old_bounds = previous[1], previous[2]
+            delta = tuple(xyz[i] - old_xyz[i] for i in range(3))
+            return tuple(old_bounds[i] + delta[i % 3] for i in range(6))
+    except Exception:
+        return compute_exact_bbox_pyocc(shape, optimal=True, refine_trimmed=False)
+    bounds = compute_exact_bbox_pyocc(shape, optimal=True, refine_trimmed=False)
+    cache[key] = (shape, xyz, bounds)
+    return bounds
 
 
 def _occ_volume_mm3(shape: Any) -> float:
@@ -447,7 +494,7 @@ def _load_native_occ_shape(path_obj: Path) -> Tuple[Optional[Any], List[Any]]:
                 if _has_valid_faces_or_solids(main_shape):
                     return main_shape, _extract_solids(main_shape)
     except Exception:
-        pass
+        _LOG.debug("Native STEP read/transfer exception", exc_info=True)
     finally:
         if tmp_path is not None and tmp_path.exists():
             try:
@@ -575,16 +622,20 @@ def _build_model_from_occ(
     main_bbox = compute_exact_bbox_pyocc(occ_main, optimal=True)
     # Only run pure-Python regex STEP parsing for built-in generated samples (or tiny non-cylindrical files);
     # real external CAD STEP files already have complete native OpenCASCADE B-Rep geometry.
-    is_builtin_sample = ("STEP AP214 Generator" in step_text[:1200]) or ("'step2dxf'" in step_text[:1200])
+    is_builtin_sample = _is_builtin_step_sample(step_text)
     parsed = None
-    if is_builtin_sample or (len(step_text) <= 2_000_000 and not occ_has_cylindrical_faces(occ_main)):
+    if is_builtin_sample:
         parsed = _try_parse_analytic_geometry(step_text)
     bom: List[SolidPartSpec] = []
+    occurrence_bounds_cache: dict = {}
     for idx, solid in enumerate(solids, start=1):
-        sb = compute_exact_bbox_pyocc(solid)
-        dx = round(max(1.0, sb[3] - sb[0]), 1)
-        dy = round(max(1.0, sb[4] - sb[1]), 1)
-        dz = round(max(1.0, sb[5] - sb[2]), 1)
+        # Use the original occurrence BRep, not a conservative control-net box.
+        # Keep the costly trimmed-support queries for individual detail drawings.
+        # Native optimal envelopes may still be conservative on trimmed splines.
+        sb = _native_occurrence_bbox(solid, occurrence_bounds_cache)
+        dx = round(max(0.0, sb[3] - sb[0]), 3)
+        dy = round(max(0.0, sb[4] - sb[1]), 3)
+        dz = round(max(0.0, sb[5] - sb[2]), 3)
         dims = sorted([dx, dy, dz])
         volume_mm3 = max(0.0, _occ_volume_mm3(solid))
         w_kg = round(volume_mm3 * density_kg_mm3, 2)
@@ -644,10 +695,9 @@ def load_step_model(
     automatically extract drawing number and part name from the filename when default placeholders
     are passed, and decompose all constituent solids for BOM and sub-part detail drawings.
 
-    Native OCC is tried first. ``load_step_via_occ_bridge`` runs only if cadquery-ocp (OCP) is missing or the
-    native read fails. On a successful OCC load the already-read STEP text is still scanned in memory
-    for analytic CIRCLE / cylinder records, so generated samples keep hole dimensions without a
-    second file read.
+    Only explicitly generated internal samples may use the text bridge, including their
+    special analytic CIRCLE records. External STEP must establish native geometry;
+    an old/missing OCP API or an untransferable file is an explicit error.
     """
     path_obj = Path(file_path)
     if not path_obj.exists():
@@ -688,6 +738,10 @@ def load_step_model(
     except Exception:
         step_text = ""
 
+    version = occ_backend_version()
+    if HAS_NATIVE_PYOCC and not _is_builtin_step_sample(step_text) and version is not None and not re.match(r"^8\.0\.(?:[1-9][0-9]*)(?:\.|$)", version):
+        raise NativeGeometryError("unsupported_native_backend_version",
+            f"Installed OCP {version} does not match the supported 8.0.1..8.0.x API. Refusing external text bridge fallback.")
     if HAS_NATIVE_PYOCC:
         occ_main, _occ_solids = _load_native_occ_shape(path_obj)
         if occ_main is not None:
@@ -703,6 +757,13 @@ def load_step_model(
                 step_text,
             )
 
+    if not _is_builtin_step_sample(step_text):
+        version = occ_backend_version()
+        if not HAS_NATIVE_PYOCC:
+            raise NativeGeometryError("native_backend_unavailable",
+                "Native OpenCASCADE backend unavailable; install the supported cadquery-ocp version. External STEP cannot use the internal sample bridge.")
+        raise NativeGeometryError("native_step_transfer_failed",
+            f"Native STEP import/transfer failed (OCP {version or 'unknown'}). Check the supported OCP API and the source model; no external geometry is guessed.")
     from engine.occ_bridge import load_step_via_occ_bridge
     return load_step_via_occ_bridge(
         path_obj=path_obj,

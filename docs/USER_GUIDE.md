@@ -29,7 +29,7 @@ step2dxf/
 ### 2.1 Running from Source
 ```bash
 pip install -r requirements.txt
-# Optional OpenCASCADE 3D kernel:
+# Required native OpenCASCADE kernel for external engineering STEP:
 pip install "cadquery-ocp>=8.0.1,<8.1"
 
 python main.py
@@ -44,6 +44,18 @@ python main.py convert assembly.step --part-seq 38 -o detail.dxf --preview detai
 ```
 
 The source occurrence number is recorded in JSON. It must be positive and exist in the original BOM; do not use a custom BOM override or batch folder. The detail title and bounds are computed from the actual selected source shape. This is not automatic full subassembly grouping.
+
+Batch original ID lists/ranges, or select the missing callouts from a new overview:
+
+```bash
+python main.py convert assembly.step --mode assembly_only --json --json-out overview.json -o assembly.dxf
+python main.py convert assembly.step --part-seqs 2,4-6 --out-dir selected_details --export-png
+python main.py convert assembly.step --missing-from overview.json --out-dir missing_details --detail-limit 20 --detail-offset 0
+```
+
+Default page size 20, allowed 1–100. The manifest provides `page_occurrence_ids`, `next_offset`, `remaining_after_page` and a status per occurrence; continue the same selection using the returned next offset. Missing-item selection requires a native same-SHA overview, the original ordered BOM fingerprint and a complete coverage partition; regenerate pre-fingerprint JSON. Existing outputs/manifests are not overwritten. Use `--json-out` for a new manifest path or the default paginated filename. A partial failure returns exit 1 and continues other occurrences; invalid input returns 2. PNG/PDF must be explicitly requested. No implicit workspace copies. BOM sizes are world-axis source envelopes, not stock cut sizes or true wall thickness. Detail sheets require engineering review.
+
+External CAD requires the supported native kernel; incompatible/missing OCP or failed native STEP import is an explicit error. The text bridge is reserved for marked internal generated samples, not automatic replacement geometry for external engineering STEP.
 
 ### 2.2 Building Standalone EXE + `.7z` Release
 Run `scripts\build_exe_7z.bat` on Windows, or:

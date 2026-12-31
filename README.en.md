@@ -64,7 +64,7 @@ flowchart TB
 
 ## Installation
 
-Requirement: Python 3.10+. The geometry kernel `cadquery-ocp` installs from pip; no conda is required.
+Requirement: Python 3.10+. External engineering STEP requires supported native `cadquery-ocp>=8.0.1,<8.1` (install with pip; no conda). An incompatible, missing or failed native backend explicitly errors rather than falling back to the internal sample text bridge.
 
 ```bash
 pip install -r requirements.txt
@@ -97,6 +97,8 @@ The output is an `audit()`-validated R2010 DXF. Add `--json` for a structured re
 | `python main.py` | Launch the PySide6 desktop workbench (same as `--gui`) |
 | `python main.py convert <input.stp> -o <out.dxf>` | Convert one model to DXF (`--mode`, `--views`, `--paper`, `--pdf-color`/`--pdf-bw`, `--json`, and more) |
 | `python main.py convert assembly.step --part-seq 38 -o detail.dxf --json` | Generate exactly one original BOM occurrence detail (use inspect or overview JSON to identify it) |
+| `python main.py convert assembly.step --part-seqs 2,4-6 --out-dir details --export-png` | Export selected original BOM IDs/ranges, with per-occurrence results and pagination |
+| `python main.py convert assembly.step --missing-from overview.json --out-dir missing --detail-limit 20` | Resolve missing overview callouts using source SHA and original BOM ordering; continue using `next_offset` |
 | `python main.py batch <input_dir> --out-dir <output_dir>` | Batch-convert every STEP file in a directory |
 | `python main.py inspect <input.stp> --json` | Analyze only (assembly detection, solid count, 3D bbox, BOM, hole features) without rendering DXF |
 | `python main.py --ai-schema` | Print the JSON tool schema for AI agents |

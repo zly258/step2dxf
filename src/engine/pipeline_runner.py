@@ -717,13 +717,13 @@ class StepToDxfPipeline:
         bounds = part_spec.bbox
         occ = get_occ_shape(sub_shape)
         if occ is not None:
-            # The assembly BOM uses fast conservative envelopes for indexing.
-            # A detail drawing needs the selected occurrence's actual bounds.
+            # The assembly BOM uses the native optimal envelope for indexing.
+            # Detail drawing may additionally prove trimmed surface extrema.
             bounds = compute_exact_bbox_pyocc(occ, optimal=True)
             if isinstance(sub_shape, dict):
                 sub_shape = {**sub_shape, "bbox": bounds}
 
-        # The automatically generated assembly row name includes its fast
+        # The automatically generated assembly row name includes its
         # indexing envelope. Do not repeat that approximate size on the
         # actual occurrence detail title (e.g. a thin curved washer).
         detail_spec = copy.copy(part_spec)
@@ -854,7 +854,7 @@ class StepToDxfPipeline:
                     _LOADED_MODEL_CACHE[cache_key] = (copy.copy(loaded), features_3d)
 
         bom_override = str(custom_bom_json) if custom_bom_json else self.config.custom_bom_json_path
-        if part_seq and bom_override:
+        if part_seq and (bom_override or self.config.custom_bom_rows):
             raise ValueError("Selected detail must refer to original BOM; custom BOM cannot select a source occurrence")
         if bom_override and Path(bom_override).exists():
             loaded.bom_items = load_bom_items_from_json(bom_override, loaded.bom_items)
@@ -953,7 +953,7 @@ class StepToDxfPipeline:
                 part_dxf_path = out_p.with_name(f"{out_p.stem}_零件{idx}_{part_spec.code}_{safe_name}.dxf")
                 p_res = self.convert_single_subpart(
                     assembly_model=loaded,
-                    part_seq=idx,
+                    part_seq=part_spec.seq,
                     output_dxf_path=part_dxf_path,
                     force_recalculate_hlr=force_recalculate_hlr,
                 )

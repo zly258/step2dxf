@@ -1679,5 +1679,263 @@
         "summary": "Wooden Folding Table"
       }
     ]
+  },
+  {
+    "name": "anti_backlash_nut",
+    "industry": "mechanical transmission",
+    "source_path": "Mechanical Parts/Mountings/T8_screw_nut/Anti_backlash_nut/T8_antibacklash_nut.step",
+    "repo": "FreeCAD/FreeCAD-library",
+    "revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "license": "CC BY 3.0 FreeCAD Library assets",
+    "license_url": "https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Mountings/T8_screw_nut/Anti_backlash_nut/T8_antibacklash_nut.step",
+    "metric_units": true,
+    "unit_records": [
+      "SI_UNIT($,.RADIAN.)",
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)"
+    ],
+    "filename": "anti_backlash_nut.step",
+    "bytes": 1643093,
+    "sha256": "6738af97e104283944e16a80bc09386a295b1ccaa20ae17ad026a9a3b1e63537",
+    "history_url": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Mountings/T8_screw_nut/Anti_backlash_nut/T8_antibacklash_nut.step",
+    "history": [
+      {
+        "commit": "22820697a1bb078a29977c0d3be02c18ffe0fa54",
+        "contributor": "hasecilu",
+        "summary": "T8 anti backlash nut added"
+      }
+    ],
+    "dataset": "detail_batch",
+    "source_license_sha256": "f14f4d7cf4bf40f8f589b6b461a110d849031e2e43958235e018b3763e54b859",
+    "attribution": "hasecilu",
+    "note": "Actual unchanged source STEP; no original model redistributed. For NIST archived geometry metrics only."
+  },
+  {
+    "name": "digital_caliper",
+    "industry": "instrumentation",
+    "source_path": "Industrial Design/Hand tools/Measuring tools/Digital_caliper/Digital_caliper.step",
+    "repo": "FreeCAD/FreeCAD-library",
+    "revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "license": "CC BY 3.0 FreeCAD Library assets",
+    "license_url": "https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Industrial%20Design/Hand%20tools/Measuring%20tools/Digital_caliper/Digital_caliper.step",
+    "metric_units": true,
+    "unit_records": [
+      "SI_UNIT($,.RADIAN.)",
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)"
+    ],
+    "filename": "digital_caliper.step",
+    "bytes": 2969648,
+    "sha256": "ea3872d49ff3d0b28adc48c1b07f4ebc277576e1405332245e670c253b3a2dac",
+    "history_url": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Industrial%20Design/Hand%20tools/Measuring%20tools/Digital_caliper/Digital_caliper.step",
+    "history": [
+      {
+        "commit": "914025b77c5c5ea7b5f78b460c075a49ffad3260",
+        "contributor": "hasecilu",
+        "summary": "Add digital caliper."
+      }
+    ],
+    "dataset": "detail_batch",
+    "source_license_sha256": "f14f4d7cf4bf40f8f589b6b461a110d849031e2e43958235e018b3763e54b859",
+    "attribution": "hasecilu",
+    "note": "Actual unchanged source STEP; no original model redistributed. For NIST archived geometry metrics only."
+  },
+  {
+    "name": "driver_dhb12",
+    "industry": "electrical",
+    "source_path": "Electrical Parts/Motor Drivers/DHB12/DHB12.stp",
+    "repo": "FreeCAD/FreeCAD-library",
+    "revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "license": "CC BY 3.0 FreeCAD Library assets",
+    "license_url": "https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Electrical%20Parts/Motor%20Drivers/DHB12/DHB12.stp",
+    "metric_units": true,
+    "unit_records": [
+      "SI_UNIT($,.RADIAN.)",
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)"
+    ],
+    "filename": "driver_dhb12.step",
+    "bytes": 368864,
+    "sha256": "38b693833f2df73ad20c9b847e2e775398014a7919ee83b5f074089886a900ae",
+    "history_url": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Electrical%20Parts/Motor%20Drivers/DHB12/DHB12.stp",
+    "history": [
+      {
+        "commit": "71fae7e9bd207078f3dc27efadd7a02da7e2efee",
+        "contributor": "charles-fox",
+        "summary": "add sensors and laptop"
+      }
+    ],
+    "dataset": "detail_batch",
+    "source_license_sha256": "f14f4d7cf4bf40f8f589b6b461a110d849031e2e43958235e018b3763e54b859",
+    "attribution": "charles-fox",
+    "note": "Actual unchanged source STEP; no original model redistributed. For NIST archived geometry metrics only."
+  },
+  {
+    "name": "glazing_structural",
+    "industry": "building",
+    "source_path": "Architectural Parts/Windows/Glass-skin/Structural glazing.step",
+    "repo": "FreeCAD/FreeCAD-library",
+    "revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "license": "CC BY 3.0 FreeCAD Library assets",
+    "license_url": "https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Architectural%20Parts/Windows/Glass-skin/Structural%20glazing.step",
+    "metric_units": true,
+    "unit_records": [
+      "SI_UNIT($,.RADIAN.)",
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)"
+    ],
+    "filename": "glazing_structural.step",
+    "bytes": 824636,
+    "sha256": "2d753301620df245059bce37071cdfb8a2ef5738d14f3cf0d9ca60363910f576",
+    "history_url": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Architectural%20Parts/Windows/Glass-skin/Structural%20glazing.step",
+    "history": [
+      {
+        "commit": "6f071a4bab37fff7784092548e6dbff21499b751",
+        "contributor": "WladIMirG",
+        "summary": "INICIO"
+      },
+      {
+        "commit": "2df97c87cc31d6298849397eec6654c502dffc13",
+        "contributor": "yorikvanhavre",
+        "summary": "Fixed wrong folder names"
+      }
+    ],
+    "dataset": "detail_batch",
+    "source_license_sha256": "f14f4d7cf4bf40f8f589b6b461a110d849031e2e43958235e018b3763e54b859",
+    "attribution": "WladIMirG, yorikvanhavre",
+    "note": "Actual unchanged source STEP; no original model redistributed. For NIST archived geometry metrics only."
+  },
+  {
+    "name": "industrial_drawer_system",
+    "industry": "equipment/furniture",
+    "source_path": "Industrial Design/Storage/GenericDrawers_1000x600x900mm.step",
+    "repo": "FreeCAD/FreeCAD-library",
+    "revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "license": "CC BY 3.0 FreeCAD Library assets",
+    "license_url": "https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Industrial%20Design/Storage/GenericDrawers_1000x600x900mm.step",
+    "metric_units": true,
+    "unit_records": [
+      "SI_UNIT($,.RADIAN.)",
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)"
+    ],
+    "filename": "industrial_drawer_system.step",
+    "bytes": 205595,
+    "sha256": "239ae90bc6e4a258e296dca0d1b54f308ba0421e4c0702e9cf28247097635bf8",
+    "history_url": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Industrial%20Design/Storage/GenericDrawers_1000x600x900mm.step",
+    "history": [
+      {
+        "commit": "c48dd89d1b1181148bb0cc03d1a63eff6d6c949d",
+        "contributor": "xolotl-hub",
+        "summary": "organization and other additions"
+      }
+    ],
+    "dataset": "detail_batch",
+    "source_license_sha256": "f14f4d7cf4bf40f8f589b6b461a110d849031e2e43958235e018b3763e54b859",
+    "attribution": "xolotl-hub",
+    "note": "Actual unchanged source STEP; no original model redistributed. For NIST archived geometry metrics only."
+  },
+  {
+    "name": "sae_steel_bracket",
+    "industry": "steel connectors",
+    "source_path": "Industrial Design/Connectors/Ironsmith Parts/SAE380_80_2.step",
+    "repo": "FreeCAD/FreeCAD-library",
+    "revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "license": "CC BY 3.0 FreeCAD Library assets",
+    "license_url": "https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Industrial%20Design/Connectors/Ironsmith%20Parts/SAE380_80_2.step",
+    "metric_units": true,
+    "unit_records": [
+      "SI_UNIT($,.RADIAN.)",
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)"
+    ],
+    "filename": "sae_steel_bracket.step",
+    "bytes": 261289,
+    "sha256": "5806dcc25cde93402d9b0c5c6b588362e875d3e3f15a6e2458d633efb2dd4c41",
+    "history_url": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Industrial%20Design/Connectors/Ironsmith%20Parts/SAE380_80_2.step",
+    "history": [
+      {
+        "commit": "3feb0daed9ae99c691bb3dfd9a800a2d611f658b",
+        "contributor": "xolotl-hub",
+        "summary": "diamond"
+      }
+    ],
+    "dataset": "detail_batch",
+    "source_license_sha256": "f14f4d7cf4bf40f8f589b6b461a110d849031e2e43958235e018b3763e54b859",
+    "attribution": "xolotl-hub",
+    "note": "Actual unchanged source STEP; no original model redistributed. For NIST archived geometry metrics only."
+  },
+  {
+    "name": "shutter_double_door",
+    "industry": "building",
+    "source_path": "Architectural Parts/Doors/Shutter/Double doors with shutters and trim.step",
+    "repo": "FreeCAD/FreeCAD-library",
+    "revision": "398e28462638aa1ce4d234d187b169a271d557bf",
+    "license": "CC BY 3.0 FreeCAD Library assets",
+    "license_url": "https://github.com/FreeCAD/FreeCAD-library/blob/398e28462638aa1ce4d234d187b169a271d557bf/LICENSE-Assets",
+    "source_url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Architectural%20Parts/Doors/Shutter/Double%20doors%20with%20shutters%20and%20trim.step",
+    "metric_units": true,
+    "unit_records": [
+      "SI_UNIT($,.RADIAN.)",
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)"
+    ],
+    "filename": "shutter_double_door.step",
+    "bytes": 4231295,
+    "sha256": "1f2e2b12e5fe48f5ddf8f23ce6d3fe878ac6652a0fe3b2205b9f6ea328f8b55e",
+    "history_url": "https://github.com/FreeCAD/FreeCAD-library/commits/398e28462638aa1ce4d234d187b169a271d557bf/Architectural%20Parts/Doors/Shutter/Double%20doors%20with%20shutters%20and%20trim.step",
+    "history": [
+      {
+        "commit": "6f071a4bab37fff7784092548e6dbff21499b751",
+        "contributor": "WladIMirG",
+        "summary": "INICIO"
+      },
+      {
+        "commit": "2df97c87cc31d6298849397eec6654c502dffc13",
+        "contributor": "yorikvanhavre",
+        "summary": "Fixed wrong folder names"
+      }
+    ],
+    "dataset": "detail_batch",
+    "source_license_sha256": "f14f4d7cf4bf40f8f589b6b461a110d849031e2e43958235e018b3763e54b859",
+    "attribution": "WladIMirG, yorikvanhavre",
+    "note": "Actual unchanged source STEP; no original model redistributed. For NIST archived geometry metrics only."
+  },
+  {
+    "name": "spectrometer_rear_plate",
+    "industry": "scientific equipment",
+    "source_path": "models/CMU/spectrometer/rear_plate_36.hh.sat.stp",
+    "repo": "usnistgov/engineering-design-models",
+    "revision": "dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a",
+    "license": "NIST archive; drawing-specific rights not established, metrics only",
+    "license_url": "https://github.com/usnistgov/engineering-design-models/blob/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/LICENSE.md",
+    "source_url": "https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/CMU/spectrometer/rear_plate_36.hh.sat.stp",
+    "metric_units": true,
+    "unit_records": [
+      "SI_UNIT($,.RADIAN.)",
+      "SI_UNIT($,.STERADIAN.)",
+      "SI_UNIT(.MILLI.,.METRE.)"
+    ],
+    "filename": "spectrometer_rear_plate.step",
+    "bytes": 127413,
+    "sha256": "0dd76b77d130f5742e5fd22ea3e69418fe197f95669d84cbe45763ae7cb77375",
+    "history_url": "https://github.com/usnistgov/engineering-design-models/commits/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/CMU/spectrometer/rear_plate_36.hh.sat.stp",
+    "history": [
+      {
+        "commit": "2cbf8bcc30ee58cb1addd4bd0783bb74fbaeae0b",
+        "contributor": "Bernstein",
+        "summary": "reorganized folders"
+      }
+    ],
+    "dataset": "detail_batch",
+    "source_license_sha256": "1f34ad9345eace65b7f219ca6b63134f1349d6e9e1583ed2c8bfa9f825b917bf",
+    "attribution": "Bernstein",
+    "note": "Actual unchanged source STEP; no original model redistributed. For NIST archived geometry metrics only."
   }
 ]

@@ -97,7 +97,7 @@ def _compute_step_file_signature(
     det_r = float(getattr(config, "detail_b_radius_mm", 0.0) or 0.0)
     det_s = float(getattr(config, "detail_b_scale", 2.0) or 2.0)
     h.update(
-        f"::hlr_v23::{hlr_m}::{int(bool(skip_hidden_lines))}::{config.angular_deflection_rad:.4f}::{config.chordal_deflection_mm:.4f}::{config.min_edge_length_mm:.4f}"
+        f"::hlr_v24::{hlr_m}::{int(bool(skip_hidden_lines))}::{config.angular_deflection_rad:.4f}::{config.chordal_deflection_mm:.4f}::{config.min_edge_length_mm:.4f}"
         f"::{config.hatch_pattern}::{config.hatch_angle_deg:.1f}::{config.hatch_pitch_mm:.2f}"
         f"::{iso_d}::{sec_r:.3f}::{sec_dir}::{sec_mode}::{det_cx:.3f}::{det_cy:.3f}::{det_r:.1f}::{det_s:.2f}".encode("utf-8")
     )

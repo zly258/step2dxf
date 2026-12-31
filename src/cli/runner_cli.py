@@ -47,7 +47,8 @@ from engine.feature_extractor import recognize_3d_features
 from engine.hlr_projector import clear_hlr_cache
 from engine.pipeline_runner import clear_loaded_model_cache
 from engine.pipeline_runner import StepToDxfPipeline
-from engine.step_reader import load_step_model
+from engine.step_reader import load_step_model, NativeGeometryError, occ_backend_version
+from cli.detail_batch import run_detail_batch, source_sha256, occurrence_signature, geometry_backend, DEFAULT_DETAIL_LIMIT
 
 
 def _resolve_cli_config_path(args: Any = None, explicit: str | Path | None = None) -> Path:
@@ -94,6 +95,10 @@ AI_TOOL_SCHEMA: Dict[str, Any] = {
                 "--export-png": "Automatically generate PNG preview images alongside all generated DXF files.",
                 "--mode": "Conversion mode: 'auto' (default: assembly + all sub-parts), 'assembly_only', 'parts_only', 'single_part'.",
                 "--part-seq": "Export exactly one original BOM occurrence (positive seq from inspect or overview JSON); cannot be used with batch or BOM override.",
+                "--part-seqs": "Export an explicit list or inclusive ranges of original occurrence IDs (e.g. 2,4-6); requires --out-dir.",
+                "--missing-from": "Export unannotated original occurrence IDs from a successful same-STEP SHA256 overview JSON; requires --out-dir.",
+                "--detail-limit": "Maximum occurrence attempts per page, 1..100 (default 20).",
+                "--detail-offset": "Resume from next_offset in a previous detail-batch manifest.",
                 "--dim-policy": "Dimensioning policy for primary sheet: 'auto' (default: ASSEMBLY for multi-solid, PART for single-solid), 'assembly', 'part', 'none'.",
                 "--views": "Comma-separated views to project (default: 'FRONT,TOP,LEFT,ISO'; supported: FRONT,TOP,LEFT,ISO,RIGHT,BOTTOM).",
                 "--template": "Path to standalone DXF frame template file (e.g. 'templates/frames/GB_A3_Horizontal.dxf').",
@@ -324,7 +329,12 @@ def _add_common_convert_flags(p: argparse.ArgumentParser) -> None:
     p.add_argument("--hatch-pattern", choices=["ANSI31", "ANSI32", "ANSI37", "ANSI33"], help="Cross-section hatch pattern (default: ANSI31)")
     p.add_argument("--hatch-angle", type=float, help="Base hatch line angle in degrees (default: 45.0)")
     p.add_argument("--hatch-pitch", type=float, help="Hatch line spacing pitch in mm (default: 3.5)")
-    p.add_argument("--part-seq", type=int, help="Export only one original BOM occurrence by positive seq (inspect/overview JSON)")
+    selected = p.add_mutually_exclusive_group()
+    selected.add_argument("--part-seq", type=int, help="Export only one original BOM occurrence by positive seq (inspect/overview JSON)")
+    selected.add_argument("--part-seqs", help="Export original BOM occurrence IDs, e.g. 2,4-6")
+    selected.add_argument("--missing-from", help="Export missing original BOM callouts from same-source overview JSON")
+    p.add_argument("--detail-limit", type=int, default=DEFAULT_DETAIL_LIMIT, help="Maximum detail attempts per page (1..100, default 20)")
+    p.add_argument("--detail-offset", type=int, default=0, help="Detail selection offset (use next_offset from manifest)")
     p.add_argument("--no-balloons", action="store_true", help="Disable automatic assembly part number balloons (1..N)")
     p.add_argument("--standard", choices=["GB", "ISO", "ASME", "DIN"], help="International CAD drawing standard (GB, ISO, ASME, DIN)")
     p.add_argument("--bom-json", help="Import custom BOM / material table from JSON file")
@@ -354,19 +364,35 @@ def _add_common_convert_flags(p: argparse.ArgumentParser) -> None:
     p.add_argument("--profile", default=None, help="Path to enterprise .s2dprofile bundle to load before conversion")
 
 
+def _error_payload(exc: Exception) -> Dict[str, Any]:
+    p = {"status": "error", "error": str(exc)}
+    if isinstance(exc, NativeGeometryError):
+        p.update(error_code=exc.code, geometry_backend="none",
+                 native_backend_version=occ_backend_version())
+    return p
+
+
 def run_inspect_command(args: argparse.Namespace) -> int:
     in_p = Path(args.input_step)
     if not in_p.exists():
         _emit_output({"status": "error", "error": f"STEP file not found: {in_p}"}, as_json=True, json_out=args.json_out)
         return 2
     cfg = DrawingConfig.load_json(_resolve_cli_config_path(args))
-    model = load_step_model(in_p, material=cfg.material_name, density_kg_mm3=cfg.steel_density_kg_mm3)
+    try:
+        model = load_step_model(in_p, material=cfg.material_name, density_kg_mm3=cfg.steel_density_kg_mm3)
+    except NativeGeometryError as exc:
+        _emit_output(_error_payload(exc), as_json=True, json_out=args.json_out)
+        return 2
     features = recognize_3d_features(model.shape)
     dx, dy, dz = model.size_xyz
     payload = {
         "status": "ok",
         "command": "inspect",
         "step_file": str(in_p),
+        "source_sha256": source_sha256(in_p),
+        **geometry_backend(model),
+        "original_occurrence_signature": occurrence_signature(model),
+        "bom_bounds_note": "Native optimal world-axis envelopes; not stock dimensions; trimmed freeform envelopes may remain conservative.",
         "drawing_no": model.drawing_no,
         "part_name": model.part_name,
         "is_assembly": model.is_assembly,
@@ -460,8 +486,8 @@ def run_templates_command(args: argparse.Namespace) -> int:
 
 
 def run_batch_directory(in_dir: Path, args: argparse.Namespace) -> int:
-    if getattr(args, "part_seq", None) is not None:
-        _emit_output({"status": "error", "error": "--part-seq requires a single STEP file"}, as_json=True, json_out=getattr(args, "json_out", None))
+    if any(getattr(args, key, None) is not None for key in ("part_seq", "part_seqs", "missing_from")):
+        _emit_output({"status": "error", "error": "Selected details require a single STEP file"}, as_json=True, json_out=getattr(args, "json_out", None))
         return 2
     if not in_dir.exists() or not in_dir.is_dir():
         _emit_output({"status": "error", "error": f"Input directory not found: {in_dir}"}, as_json=True, json_out=getattr(args, "json_out", None))
@@ -515,23 +541,29 @@ def run_batch_directory(in_dir: Path, args: argparse.Namespace) -> int:
         preview_p = (out_dir.parent / "previews" / f"{stp.stem}_preview.png") if getattr(args, "export_png", False) else None
 
         pipe = StepToDxfPipeline(cfg)
-        r = pipe.convert(
-            step_path=stp,
-            output_dxf_path=out_p,
-            output_preview_png=preview_p,
-            include_dimensions=include_dims,
-            generate_subparts=gen_subparts,
-            dim_policy=eff_policy,
-            force_recalculate_hlr=bool(getattr(args, "force_hlr", False) or getattr(args, "no_cache", False)),
-            export_color_pdf=bool(getattr(args, "pdf_color", False)),
-            export_bw_pdf=bool(getattr(args, "pdf_bw", False)),
-            custom_bom_json=getattr(args, "bom_json", None),
-            batch_index=idx_b,
-            batch_total=len(stp_files),
-        )
+        try:
+            r = pipe.convert(
+                step_path=stp,
+                output_dxf_path=out_p,
+                output_preview_png=preview_p,
+                include_dimensions=include_dims,
+                generate_subparts=gen_subparts,
+                dim_policy=eff_policy,
+                force_recalculate_hlr=bool(getattr(args, "force_hlr", False) or getattr(args, "no_cache", False)),
+                export_color_pdf=bool(getattr(args, "pdf_color", False)),
+                export_bw_pdf=bool(getattr(args, "pdf_bw", False)),
+                custom_bom_json=getattr(args, "bom_json", None),
+                batch_index=idx_b,
+                batch_total=len(stp_files),
+            )
+        except NativeGeometryError as exc:
+            results.append({"step_file": stp.name, **_error_payload(exc)})
+            continue
         total_dxf_count += 1 + len(r.part_drawings)
         results.append({
             "step_file": stp.name,
+            "status": "ok",
+            **geometry_backend(r.model),
             "is_assembly": r.model.is_assembly,
             "recommended_paper_format": cfg.paper_format,
             "primary_drawing": _result_to_json_dict(r),
@@ -539,8 +571,10 @@ def run_batch_directory(in_dir: Path, args: argparse.Namespace) -> int:
             "generated_dxf_count": 1 + len(r.part_drawings),
         })
 
+    failures = sum(item.get("status") == "error" for item in results)
     payload = {
-        "status": "ok",
+        "status": "partial" if failures else "ok",
+        "failed_count": failures,
         "command": "batch",
         "input_dir": str(in_dir),
         "output_dir": str(out_dir),
@@ -550,7 +584,7 @@ def run_batch_directory(in_dir: Path, args: argparse.Namespace) -> int:
         "items": results,
     }
     _emit_output(payload, as_json=True, json_out=getattr(args, "json_out", None))
-    return 0
+    return 1 if failures else 0
 
 
 def run_convert_command(args: argparse.Namespace) -> int:
@@ -564,8 +598,28 @@ def run_convert_command(args: argparse.Namespace) -> int:
     cfg = DrawingConfig.load_json(_resolve_cli_config_path(args))
     _apply_cli_overrides_to_config(cfg, args)
 
+    many_seqs = getattr(args, "part_seqs", None)
+    missing_from = getattr(args, "missing_from", None)
+    if many_seqs is not None or missing_from is not None:
+        try:
+            if (not args.out_dir or args.output or args.preview or args.bom_json
+                    or cfg.custom_bom_json_path or cfg.custom_bom_rows):
+                raise ValueError("Selected details require --out-dir and original BOM; do not use --output, --preview or BOM overrides")
+            report, status = run_detail_batch(
+                in_p, cfg, part_seqs=many_seqs, missing_from=Path(missing_from) if missing_from is not None else None,
+                offset=args.detail_offset, limit=args.detail_limit, out_dir=Path(args.out_dir),
+                manifest_path=Path(args.json_out) if args.json_out else None,
+                include_dimensions=args.dim_policy != "none", export_png=args.export_png,
+                export_color_pdf=args.pdf_color, export_bw_pdf=args.pdf_bw, force=args.no_cache or args.force_hlr)
+        except (ValueError, OSError) as exc:
+            # Do not overwrite a pre-existing result manifest on rejection.
+            _emit_output(_error_payload(exc), as_json=True)
+            return 2
+        _emit_output(report, as_json=True)
+        return status
+
     selected_seq = getattr(args, "part_seq", None)
-    if selected_seq is not None and (selected_seq <= 0 or getattr(args, "bom_json", None) or cfg.custom_bom_json_path):
+    if selected_seq is not None and (selected_seq <= 0 or getattr(args, "bom_json", None) or cfg.custom_bom_json_path or cfg.custom_bom_rows):
         _emit_output({"status": "error", "error": "--part-seq must be positive and refer to the original BOM, without a custom BOM override"}, as_json=args.json, json_out=args.json_out)
         return 2
 
@@ -598,6 +652,7 @@ def run_convert_command(args: argparse.Namespace) -> int:
     pipeline = StepToDxfPipeline(cfg)
     cb = None if getattr(args, "json", False) else _cli_progress_printer
 
+    input_sha = source_sha256(in_p)
     try:
         res = pipeline.convert(
             step_path=in_p,
@@ -614,7 +669,7 @@ def run_convert_command(args: argparse.Namespace) -> int:
             progress_callback=cb,
         )
     except ValueError as exc:
-        _emit_output({"status": "error", "error": str(exc)}, as_json=args.json, json_out=args.json_out)
+        _emit_output(_error_payload(exc), as_json=args.json, json_out=args.json_out)
         return 2
 
     payload = {
@@ -624,6 +679,10 @@ def run_convert_command(args: argparse.Namespace) -> int:
         "is_assembly": res.model.is_assembly,
         "solid_count": len(res.model.bom_items),
         "selected_part_seq": selected_seq,
+        "source_sha256": input_sha if source_sha256(in_p) == input_sha else None,
+        "original_bom": not bool(cfg.custom_bom_json_path or cfg.custom_bom_rows),
+        **geometry_backend(res.model),
+        "original_occurrence_signature": occurrence_signature(res.model) if selected_seq is None else None,
         "dxf_template": cfg.dxf_template_file,
         "primary_drawing": _result_to_json_dict(res),
         "part_drawings": [_result_to_json_dict(p) for p in res.part_drawings],

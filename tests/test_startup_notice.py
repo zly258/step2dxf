@@ -102,7 +102,8 @@ class TestStep2DxfConfig(unittest.TestCase):
     def test_state_path(self):
         p = default_state_path("step2dxf", state_dir=str(_ROOT / ".tmp"))
         self.assertEqual(p.name, "startup-notice.json")
-        self.assertIn("step2dxf", str(p))
+        self.assertEqual(p.parent, _ROOT / ".tmp")
+        self.assertEqual(default_state_path("step2dxf").parent.name, "step2dxf")
 
 
 if __name__ == "__main__":

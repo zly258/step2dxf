@@ -1,8 +1,60 @@
 # 真实公开 STEP 工程出图验证报告
 
-源清单累计 **73 个 SHA256 不重复、原始 STEP 声明公制 mm 的公开源模型**。本次13个新案例均实际重测，另复验旧方圆过渡、丝杠等控制件以及泵的4个源实体详图；较早23与37例保留其原始实测，不假称全部复跑。原文件与 DXF 不随报告分发。[源、许可证、贡献者与哈希](validation_sources.json) · [实际独立读回数据](validation_results.json)。
+累计 **81 个 SHA256 不重复、原始 STEP 声明公制 mm 的公开源模型**。新增8例在支持的原生OCP实际复跑，另验证真实泵与卡尺11张指定件号详图。此前73例是历史独立实测，未声称全部复跑。原始模型和DXF不随报告分发。[来源、许可、哈希](validation_sources.json) · [独立读回数据](validation_results.json)。
 
-## 精确几何与选定零件详图实测
+## 原生几何验收、BOM包围盒及分页出图
+
+### 不能把文本桥当真实CAD
+
+实测同一 SHA256 的355实体脚踏泵：旧程序在不兼容 OCP 7.8.1.1 下静默文本桥，仅报告65件；数字卡尺实际30个原生实体，旧桥仅21件，且有明显投影差错。候选在旧运行时返回 JSON `unsupported_native_backend_version`、退出码2，**不生成DXF**。外部STEP的原生后端缺失/导入失败同样明确返回错误；内部特定生成示例保留其解析桥。本组实际支持后端为 OCP 8.0.1.2（与项目依赖一致）。JSON报告原生后端、源拓扑有效性及工程复核状态；原生BRep无效仅参考，不等于运行时或导入失败。有效BRep也不等于源传输完整或制造级验收，个别公开示例的STEP读入有未解析引用警告，仍需核对原设计数据。
+
+![真实旧桥与原生卡尺对比](images/public-validation/detail_native_backend_caliper.jpg)
+
+### 原始BOM尺寸不再使用膨胀的快速包围盒
+
+原装配逐件OCCT原生 `AddOptimal` 包围盒，0.001mm显示精度，不再强制最小1mm。对真实355实体泵，旧/新显示96件差值>0.1mm、19件>1mm，最大4.9mm；原第55件从6.7×37.9×37.9变为3×35×35mm，与独立详图一致，第73件22.9×22.9变22×22mm。是**世界坐标轴包围盒**而非材料下料尺寸、真实壁厚或局部尺寸；修剪自由曲面仍可能保守。仅详图继续采用已有的有界支撑平面极值证明，不在所有BOM件上做昂贵自由曲面极值。
+
+同一355实体原生STEP的纯包围盒阶段，旧 `Add_s` A/B/B/A中位0.038s，新未缓存 `AddOptimal` 8.080s，精度增加约8秒开销；不声称总体提速。只对原生相同TShape强持有、完全相同线性变换/方向且IsPartner的平移实例复用包围盒。独立逐件比对缓存与未缓存355件及8个新源，最大坐标误差1e-7mm（泵5.7e-14），三位显示尺寸完全相同；实际共享云负荷A/B/B/A为9.46/8.32/7.60/8.26s，只记录本机结果。
+
+### 大装配按原始件号批量详图
+
+```bash
+python main.py convert pump.step --mode assembly_only --json --json-out overview.json -o pump.dxf
+python main.py convert pump.step --part-seqs 38,39,55,73 --detail-limit 20 --out-dir selected_details --export-png --json
+python main.py convert pump.step --missing-from overview.json --detail-limit 20 --detail-offset 0 --out-dir missing_details --export-png
+```
+
+- 原始BOM ID支持逗号/升序区间、按原始ID选择，不猜测缺失几何。每批默认20、最高100，结果JSON带 `next_offset`，用同一选择和下一偏移续跑。
+- 从总览未标件号生成详图时核对实际源SHA256、原生后端/排序包围盒签名、原始BOM完整分区；旧格式缺哈希、过期源、改名覆盖BOM等明确拒绝。每个源只读一次，逐件独立；不存在的序号单独记录并继续，部分失败整体非零退出。文件与结果清单不覆盖；仅显式输出所请求的图/PDF/PNG，不向工程工作区隐式复制。
+- 真实355实体泵总览仍22个件号、333未标。显式38/39/55/73四件成功，999明确失败并继续。真实缺号清单第1页3、4和第2页5、6均出图，`next_offset` 2→4，余329件未处理，未宣称完整总装详图。30实体卡尺另实测1/4/10三件。
+- **11张详情实际DXF结构审计零错误，11个独立原生实体有效，51/51原生线性定义点/显示值核验一致。** 第1件卡尺有一处原点文本与9.5尺寸重叠，其他详情本组文本包络检测未发现冲突；需人工审图。各件号与详细源轴向跨度、布局证据在验证数据中。
+
+![真实未标件号分页详情](images/public-validation/detail_pump_missing_pages.jpg)
+
+![真实卡尺指定原件号详情](images/public-validation/detail_caliper_selected.jpg)
+
+### 新8份真实源验证
+
+同一支持的OCP 8.0.1.2下，原版和最终候选8/8均实际生成DXF；候选8/8原始BRep有效、三正交跨度诊断通过，**107/107**原生线性定义点及显示舍入一致，独立ezdxf审计0错误/0修复，本组实际文字包络检测0重叠/压轮廓。均为公制源声明，不以结构审计宣称完整尺寸语义、制造许可或全细部标注。源绝对诊断限保持 max(0.0002, min(0.05, 0.1%源跨度)) mm。源许可不明确的NIST档案仅统计与链接，不发布源图。测试计时为实际并发观测，非隔离性能基准。
+
+| 原始模型 | 实体/面 | 真实线性尺寸 | 件号覆盖 | 最大正交跨度差(mm) | CLI A/B秒 |
+|---|---:|---:|---:|---:|---:|
+| [防回差螺母装配](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Mechanical%20Parts/Mountings/T8_screw_nut/Anti_backlash_nut/T8_antibacklash_nut.step) | 3/136 | 3/3 | 3/3 | 2e-07 | 60.8/47.1 |
+| [数字卡尺](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Industrial%20Design/Hand%20tools/Measuring%20tools/Digital_caliper/Digital_caliper.step) | 30/1847 | 15/15 | 30/30 | 1e-07 | 37.6/30.2 |
+| [DHB12电机控制器](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Electrical%20Parts/Motor%20Drivers/DHB12/DHB12.stp) | 42/289 | 14/14 | 42/42 | 2.13e-14 | 24.7/21.1 |
+| [结构玻璃幕墙](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Architectural%20Parts/Windows/Glass-skin/Structural%20glazing.step) | 31/262 | 14/14 | 31/31 | 4.55e-13 | 19.2/14.4 |
+| [设备抽屉柜](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Industrial%20Design/Storage/GenericDrawers_1000x600x900mm.step) | 1/57 | 18/18 | — | 2.27e-13 | 19.9/10.7 |
+| [钢连接件 SAE380](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Industrial%20Design/Connectors/Ironsmith%20Parts/SAE380_80_2.step) | 1/66 | 24/24 | — | 1.86e-11 | 14.2/8.6 |
+| [双开百叶门总成](https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/398e28462638aa1ce4d234d187b169a271d557bf/Architectural%20Parts/Doors/Shutter/Double%20doors%20with%20shutters%20and%20trim.step) | 100/1260 | 15/15 | 100/100 | 2e-07 | 42.3/38.3 |
+| [光谱仪后板（NIST档案）](https://raw.githubusercontent.com/usnistgov/engineering-design-models/dc4ed1c352bfa7fa0976c6abc6074a7a40aa1d5a/models/CMU/spectrometer/rear_plate_36.hh.sat.stp) | 1/80 | 4/4 | — | 8.88e-16 | 9.9/8.6 |
+
+![100实体门总成与31实体幕墙真实出图](images/public-validation/detail_building_actual.jpg)
+
+全部公开对照均为真实CLI保存DXF的对应预览，已独立回读。FreeCAD Library资产CC BY 3.0，卡尺贡献者hasecilu，建筑源WladIMirG（历史路径修订yorikvanhavre）；Teog泵源CERN-OHL-S-2.0（源LICENSE文件），作者及逐文件许可见清单。原始文件不随报告发布。图纸模板材质、重量、技术要求及粗糙度仍是可编辑假设，不代表源认证。
+
+最终完整回归202项 **200通过、2项历史发行包装失败**，未改变已有严格发行政策；保留EXE手册staging/旧clean_workspaces参数签名失败。修正原启动状态测试依赖checkout目录名的无关假设，按实际配置目录契约断言。新增原生后端拒绝、SHA/排序指纹、分页、错误件隔离、不覆盖、共享拓扑包围盒回归。
+
+## 既有精确几何与选定零件详图实测（13源，历史记录）
 
 新增源来自公开 FreeCAD Library 和 NIST VDS/STI 工程 CAD 档案，覆盖建筑钢板、暖通、连接件、电气安装、家用设备、装配与工业机械零件。NIST 档案为参考设计数据，不能宣称真实在役设备；其第三方原始设计权利未单独确认，仅公开统计及链接，不发布这些源图。源声明 mm，未从英制自行转换，档案设计的名义单位不另行猜测。
 

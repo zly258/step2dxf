@@ -65,8 +65,10 @@ class LoadedStepModel:
 
     def extract_subpart_model(self, part_spec: SolidPartSpec) -> "LoadedStepModel":
         """Create an isolated `LoadedStepModel` for a single constituent part of an assembly."""
+        if part_spec.part_shape is None:
+            raise ValueError(f"Original geometry for BOM seq={part_spec.seq} is unavailable")
         single_bom = SolidPartSpec(
-            seq=1,
+            seq=part_spec.seq,
             code=part_spec.code,
             name=part_spec.name,
             qty=part_spec.qty,
@@ -78,14 +80,14 @@ class LoadedStepModel:
             length=part_spec.length,
             remark=part_spec.remark,
             bbox=part_spec.bbox,
-            part_shape=None,
+            part_shape=part_spec.part_shape,
         )
         return LoadedStepModel(
             file_path=f"{self.file_path}#part_{part_spec.seq}",
             drawing_no=part_spec.code,
             part_name=part_spec.name,
             material=part_spec.material,
-            shape=part_spec.part_shape if part_spec.part_shape is not None else self.shape,
+            shape=part_spec.part_shape,
             bbox_3d=part_spec.bbox,
             bom_items=[single_bom],
             total_weight_kg=part_spec.unit_weight_kg,
