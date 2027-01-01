@@ -215,7 +215,7 @@ def _prune_dist_dir(exe_dir: Path, backend: str, keep_sw_opengl: bool = False) -
         return
 
     remove_dirs = [
-        internal / "vtk", internal / "vtkmodules", internal / "vtk.libs",
+        internal / "vtk", internal / "vtkmodules",
         internal / "PySide6" / "qml",
         internal / "matplotlib" / "mpl-data" / "sample_data",
         internal / "matplotlib" / "tests", internal / "numpy" / "tests",

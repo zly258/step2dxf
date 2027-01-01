@@ -120,7 +120,7 @@ jobs:
   build-linux:
     name: Build Linux package
     needs: version
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - name: Install Qt / OpenGL / OCCT system libraries
