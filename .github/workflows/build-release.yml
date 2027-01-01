@@ -88,6 +88,8 @@ jobs:
           $exe = "smoke-win/step2dxf/step2dxf.exe"
           if (-not (Test-Path $exe)) { throw "Missing exe: $exe" }
           $env:QT_QPA_PLATFORM = "offscreen"
+          $env:PYTHONIOENCODING = "utf-8"
+          $env:PYTHONUTF8 = "1"
           & $exe --help | Out-Null
           if ($LASTEXITCODE -ne 0) { throw "step2dxf.exe --help failed: $LASTEXITCODE" }
           $sample = Get-ChildItem "smoke-win/step2dxf/projects/samples" -Filter "*.stp" | Select-Object -First 1
@@ -136,7 +138,7 @@ jobs:
           python scripts/build_release.py --exe --format tar.gz --clean-outputs --out "dist/step2dxf_v${VERSION}_linux64.tar.gz"
           ARCHIVE="dist/step2dxf_v${VERSION}_linux64.tar.gz"
           ls -lh "$ARCHIVE"
-          tar -tzf "$ARCHIVE" | head -10
+          tar -tzf "$ARCHIVE" | sed -n '1,10p'
       - name: Smoke test Linux package
         run: |
           set -euo pipefail
