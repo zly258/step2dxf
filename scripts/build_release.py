@@ -3,11 +3,11 @@
 Simplified Release Packaging Script (`scripts/build_release.py`).
 Strictly packaging-only: NEVER executes unit tests.
 
-Packaging Policy (v4.0.11):
+Packaging Policy:
 - Cleans caches/build artifacts and optional temporary outputs while preserving
   all showcase assets under `projects/samples/` (`.stp`/`.step`, `manifest.csv`, `thumbs/`).
 - Bundles ZERO `.dxf` files; standard GB/T templates regenerate automatically on first launch.
-- Supports both portable source `.zip` and standalone PyInstaller EXE `.7z`/`.zip`.
+- Supports portable source `.zip`, standalone Windows EXE `.7z`/`.zip`, and Linux `.tar.gz` builds.
 """
 
 from __future__ import annotations
@@ -16,9 +16,11 @@ import argparse
 import fnmatch
 import importlib.util
 import os
+import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import zipfile
 from pathlib import Path
 
@@ -27,6 +29,29 @@ SRC_DIR = ROOT_DIR / "src"
 for _p in (str(SRC_DIR), str(ROOT_DIR)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
+
+
+def _read_version() -> str:
+    pyproject = ROOT_DIR / "pyproject.toml"
+    if pyproject.is_file():
+        m = re.search(r'^version\s*=\s*["\']([^"\']+)["\']', pyproject.read_text(encoding="utf-8"), re.MULTILINE)
+        if m:
+            return m.group(1).strip()
+    return "0.0.0"
+
+
+def _default_archive_name(version: str, exe: bool, archive_format: str) -> str:
+    if not exe:
+        return f"dist/step2dxf_v{version}_release.zip"
+    if archive_format == "7z" or (archive_format == "auto" and sys.platform.startswith("win")):
+        return f"dist/step2dxf_v{version}_win64.7z"
+    if archive_format == "tar.gz":
+        return f"dist/step2dxf_v{version}_linux64.tar.gz"
+    if archive_format == "zip":
+        return f"dist/step2dxf_v{version}_release.zip"
+    plat = "linux64" if sys.platform.startswith("linux") else "win64"
+    suffix = ".tar.gz" if plat == "linux64" else ".7z"
+    return f"dist/step2dxf_v{version}_{plat}{suffix}"
 
 
 OBSOLETE_ROOT_DIRS = ("models", "examples", "out", ".cache", "build", "dist")
@@ -142,7 +167,6 @@ def build_pyinstaller_exe(root: Path, backend: str) -> int:
         sys.executable, "-m", "PyInstaller",
         "--noconfirm", "--clean", "--windowed",
         "--name=step2dxf",
-        f"--icon={ico_path}",
         "--paths=src",
         "--hidden-import=gui.export_controller",
         "--hidden-import=gui.cad_canvas_items",
@@ -168,6 +192,8 @@ def build_pyinstaller_exe(root: Path, backend: str) -> int:
         "--hidden-import=shapely",
         "--collect-data=ezdxf",
     ]
+    if sys.platform.startswith("win") and ico_path.is_file():
+        cmd.append(f"--icon={ico_path}")
     _gui_assets = root / "src" / "gui" / "assets"
     if _gui_assets.is_dir():
         cmd.append(f"--add-data={_gui_assets}{os.pathsep}gui/assets")
@@ -350,6 +376,19 @@ def package_dir_to_7z(src_dir: Path, out_7z_path: Path, arc_root_name: str = "st
         raise RuntimeError("未检测到 7-Zip (7z.exe) 或 py7zr，请安装 7-Zip 或运行 pip install py7zr。") from exc
 
 
+def package_dir_to_tar_gz(src_dir: Path, out_tar_path: Path, arc_root_name: str = "step2dxf") -> Path:
+    """Compress the standalone Linux bundle into .tar.gz preserving the executable bit."""
+    out_tar_path.parent.mkdir(parents=True, exist_ok=True)
+    if out_tar_path.exists():
+        out_tar_path.unlink()
+    exe = src_dir / "step2dxf"
+    if exe.is_file():
+        exe.chmod(exe.stat().st_mode | 0o111)
+    with tarfile.open(out_tar_path, "w:gz") as tf:
+        tf.add(str(src_dir), arcname=arc_root_name)
+    return out_tar_path
+
+
 def package_exe_zip(exe_dir: Path, out_zip_path: Path) -> Path:
     out_zip_path.parent.mkdir(parents=True, exist_ok=True)
     if out_zip_path.exists():
@@ -367,15 +406,17 @@ def package_exe_zip(exe_dir: Path, out_zip_path: Path) -> Path:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Clean and package step2dxf release archive (no tests).")
-    parser.add_argument("--out", default="dist/step2dxf_v4.0.11_release.zip", help="Output archive path")
+    parser.add_argument("--out", default=None, help="Output archive path (defaults to platform/version based name)")
     parser.add_argument("--clean-outputs", action="store_true", help="Clean temporary workspaces and output deliverables")
     parser.add_argument("--reset-config", action="store_true", help="Reset config/drawing_config.json to defaults")
     parser.add_argument("--exe", action="store_true", help="Build standalone executable via PyInstaller")
-    parser.add_argument("--format", choices=("auto", "zip", "7z"), default="auto", help="Archive format")
+    parser.add_argument("--format", choices=("auto", "zip", "7z", "tar.gz"), default="auto", help="Archive format")
     parser.add_argument("--keep-sw-opengl", action="store_true", help="Keep PySide6 opengl32sw.dll software OpenGL fallback")
     args = parser.parse_args()
 
-    out_path = Path(args.out)
+    version = _read_version()
+    out_arg = args.out or _default_archive_name(version, bool(args.exe), args.format)
+    out_path = Path(out_arg)
     if not out_path.is_absolute():
         out_path = ROOT_DIR / out_path
 
@@ -385,7 +426,9 @@ def main() -> int:
     clean_temp_artifacts(ROOT_DIR, clean_outputs=bool(args.clean_outputs))
     _reset_config_if_needed(ROOT_DIR, reset_config=bool(args.reset_config))
 
-    use_7z = (args.format == "7z") or (args.format == "auto" and str(out_path).lower().endswith(".7z"))
+    out_lower = str(out_path).lower()
+    use_tar = (args.format == "tar.gz") or (args.format == "auto" and out_lower.endswith((".tar.gz", ".tgz")))
+    use_7z = (args.format == "7z") or (args.format == "auto" and out_lower.endswith(".7z"))
 
     if args.exe:
         print("=== [2/3] 构建独立 EXE（不执行测试） ===")
@@ -398,7 +441,12 @@ def main() -> int:
         _stage_exe_runtime_files(ROOT_DIR, exe_dir)
 
         print("=== [3/3] 压缩 EXE 发布包 ===")
-        out_arc = package_dir_to_7z(exe_dir, out_path) if use_7z else package_exe_zip(exe_dir, out_path)
+        if use_tar:
+            out_arc = package_dir_to_tar_gz(exe_dir, out_path)
+        elif use_7z:
+            out_arc = package_dir_to_7z(exe_dir, out_path)
+        else:
+            out_arc = package_exe_zip(exe_dir, out_path)
         print(f"[OK] 打包完成: {out_arc} ({out_arc.stat().st_size / (1024 * 1024):.2f} MB)")
         return 0
 
