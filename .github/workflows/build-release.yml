@@ -90,13 +90,24 @@ jobs:
           $env:QT_QPA_PLATFORM = "offscreen"
           $env:PYTHONIOENCODING = "utf-8"
           $env:PYTHONUTF8 = "1"
-          & $exe --help | Out-Null
-          if ($LASTEXITCODE -ne 0) { throw "step2dxf.exe --help failed: $LASTEXITCODE" }
+          function Invoke-Step2Dxf {
+            param([string[]]$Arguments, [int]$TimeoutMs = 300000)
+            $p = Start-Process -FilePath $exe -ArgumentList $Arguments -NoNewWindow -PassThru -RedirectStandardOutput "smoke-stdout.txt" -RedirectStandardError "smoke-stderr.txt"
+            if (-not $p.WaitForExit($TimeoutMs)) {
+              try { $p.Kill() } catch {}
+              Get-Content "smoke-stderr.txt" -ErrorAction SilentlyContinue | Select-Object -Last 20
+              throw "Timeout running: $exe $($Arguments -join ' ')"
+            }
+            if (Test-Path "smoke-stderr.txt") { Get-Content "smoke-stderr.txt" -ErrorAction SilentlyContinue | Select-Object -Last 10 | Write-Host }
+            return $p.ExitCode
+          }
+          $rc = Invoke-Step2Dxf -Arguments @("--help") -TimeoutMs 120000
+          if ($rc -ne 0) { throw "step2dxf.exe --help failed: $rc" }
           $sample = Get-ChildItem "smoke-win/step2dxf/projects/samples" -Filter "*.stp" | Select-Object -First 1
           if (-not $sample) { throw "No sample STEP found" }
           Copy-Item $sample.FullName "smoke-in.stp"
-          & $exe convert smoke-in.stp -o smoke-out.dxf --json --no-cache | Out-Null
-          if ($LASTEXITCODE -ne 0) { throw "step2dxf.exe convert failed: $LASTEXITCODE" }
+          $rc = Invoke-Step2Dxf -Arguments @("convert","smoke-in.stp","-o","smoke-out.dxf","--json","--no-cache") -TimeoutMs 300000
+          if ($rc -ne 0) { throw "step2dxf.exe convert failed: $rc" }
           if (-not (Test-Path smoke-out.dxf) -or (Get-Item smoke-out.dxf).Length -lt 1000) { throw "DXF output missing or too small" }
       - name: Upload Windows artifact
         uses: actions/upload-artifact@v4
