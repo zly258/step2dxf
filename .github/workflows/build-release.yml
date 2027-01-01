@@ -110,6 +110,7 @@ jobs:
           if ($rc -ne 0) { throw "step2dxf.exe convert failed: $rc" }
           if (-not (Test-Path smoke-out.dxf) -or (Get-Item smoke-out.dxf).Length -lt 1000) { throw "DXF output missing or too small" }
       - name: Upload Windows artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: step2dxf-${{ needs.version.outputs.version }}-win64
@@ -166,6 +167,7 @@ jobs:
           test -s smoke-out.dxf
           ls -lh smoke-out.dxf
       - name: Upload Linux artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: step2dxf-${{ needs.version.outputs.version }}-linux64

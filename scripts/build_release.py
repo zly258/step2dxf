@@ -192,6 +192,11 @@ def build_pyinstaller_exe(root: Path, backend: str) -> int:
         "--hidden-import=shapely",
         "--collect-data=ezdxf",
     ]
+    if sys.platform.startswith("linux"):
+        # cadquery-ocp 8.x ships the OCP bindings as a package with hundreds of
+        # generated submodules plus a sibling cadquery_ocp.libs/ directory;
+        # collect them all explicitly so the frozen bundle can import OCP.
+        cmd.append("--collect-all=OCP")
     if sys.platform.startswith("win") and ico_path.is_file():
         cmd.append(f"--icon={ico_path}")
     _gui_assets = root / "src" / "gui" / "assets"
@@ -317,6 +322,24 @@ def _enforce_clean_dist_dir(exe_dir: Path) -> None:
             f.unlink(missing_ok=True)
 
 
+def _stage_ocp_runtime_libs(exe_dir: Path) -> None:
+    """Stage cadquery_ocp.libs next to _internal so OCP.so's $ORIGIN RPATH resolves."""
+    if not sys.platform.startswith("linux"):
+        return
+    spec = importlib.util.find_spec("OCP")
+    if not spec or not spec.origin:
+        return
+    pkg_parent = Path(spec.origin).resolve().parent.parent
+    for cand in (pkg_parent / "cadquery_ocp.libs", pkg_parent / "OCP.libs"):
+        if not cand.is_dir():
+            continue
+        dst = exe_dir / "_internal" / cand.name
+        if dst.exists():
+            shutil.rmtree(dst, ignore_errors=True)
+        shutil.copytree(cand, dst)
+        print(f"[OCP] staged {cand.name} -> {dst.relative_to(exe_dir)} ({len(list(dst.iterdir()))} files)")
+
+
 def _stage_exe_runtime_files(root: Path, exe_dir: Path) -> None:
     for folder_name in ("assets", "config"):
         src_dir = root / folder_name
@@ -438,6 +461,7 @@ def main() -> int:
             return rc
         exe_dir = ROOT_DIR / "dist" / "step2dxf"
         _prune_dist_dir(exe_dir, backend=backend, keep_sw_opengl=bool(args.keep_sw_opengl))
+        _stage_ocp_runtime_libs(exe_dir)
         _stage_exe_runtime_files(ROOT_DIR, exe_dir)
 
         print("=== [3/3] 压缩 EXE 发布包 ===")
