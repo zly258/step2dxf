@@ -8,6 +8,7 @@ for _p in (str(_SRC), str(_ROOT)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
+from core.version import get_app_version  # noqa: E402
 from gui.startup_notice import (  # noqa: E402
     clean_release_notes,
     default_state_path,
@@ -88,7 +89,7 @@ class TestStep2DxfConfig(unittest.TestCase):
         self.assertEqual(cfg.product_slug, "step2dxf")
         self.assertEqual(cfg.repo, "zly258/step2dxf")
         self.assertIn("GPL", cfg.license_name)
-        self.assertEqual(cfg.current_version, "4.0.11")
+        self.assertEqual(cfg.current_version, get_app_version())
         self.assertTrue(cfg.gitee_url.startswith("https://gitee.com/"))
         self.assertIn("@qq.com", cfg.email)
         # 二维码资源存在且被解析

@@ -7,7 +7,7 @@ Packaging Policy:
 - Cleans caches/build artifacts and optional temporary outputs while preserving
   all showcase assets under `projects/samples/` (`.stp`/`.step`, `manifest.csv`, `thumbs/`).
 - Bundles ZERO `.dxf` files; standard GB/T templates regenerate automatically on first launch.
-- Supports portable source `.zip`, standalone Windows EXE `.7z`/`.zip`, and Linux `.tar.gz` builds.
+- Supports portable source `.zip`, standalone Windows EXE `.7z`/`.zip`, and Linux `.tar.xz` builds.
 """
 
 from __future__ import annotations
@@ -45,12 +45,14 @@ def _default_archive_name(version: str, exe: bool, archive_format: str) -> str:
         return f"dist/step2dxf_v{version}_release.zip"
     if archive_format == "7z" or (archive_format == "auto" and sys.platform.startswith("win")):
         return f"dist/step2dxf_v{version}_win64.7z"
+    if archive_format == "tar.xz":
+        return f"dist/step2dxf_v{version}_linux64.tar.xz"
     if archive_format == "tar.gz":
         return f"dist/step2dxf_v{version}_linux64.tar.gz"
     if archive_format == "zip":
         return f"dist/step2dxf_v{version}_release.zip"
     plat = "linux64" if sys.platform.startswith("linux") else "win64"
-    suffix = ".tar.gz" if plat == "linux64" else ".7z"
+    suffix = ".tar.xz" if plat == "linux64" else ".7z"
     return f"dist/step2dxf_v{version}_{plat}{suffix}"
 
 
@@ -249,12 +251,45 @@ def _prune_dist_dir(exe_dir: Path, backend: str, keep_sw_opengl: bool = False) -
         "QtQuick*.pyd", "QtQml*.pyd", "QtPdf*.pyd", "QtMultimedia*.pyd",
         "Qt3D*.pyd", "QtCharts*.pyd", "QtSql*.pyd", "QtTest*.pyd",
     ]
+    # Linux 共享库：与 Windows 侧同名模块一一对应（PySide6 钩子会把它们一起拖入）
+    qt_globs += [
+        "libQt6Quick*.so*", "libQt6Qml*.so*", "libQt6Pdf*.so*",
+        "libQt6ShaderTools*.so*", "libQt6VirtualKeyboard*.so*",
+        "libQt6Multimedia*.so*", "libQt6WebEngine*.so*", "libQt6Designer*.so*",
+        "libQt6Sql*.so*", "libQt6Charts*.so*", "libQt63D*.so*",
+        "libQt6Test*.so*", "libQt6Help*.so*", "libQt6Sensors*.so*",
+        "libQt6Bluetooth*.so*", "libQt6Nfc*.so*", "libQt6Positioning*.so*",
+        "libQt6Location*.so*", "libQt6SerialPort*.so*",
+        "libQt6RemoteObjects*.so*", "libQt6WebChannel*.so*",
+        "libQt6WebSockets*.so*", "libQt6Scxml*.so*", "libQt6StateMachine*.so*",
+        "libQt6TextToSpeech*.so*",
+        # 仅被 GTK3 平台主题插件（platformthemes/libqgtk3.so）间接拖入的 GTK 栈
+        "libgtk-3.so*", "libgdk-3.so*", "libatk-1.0.so*", "libatk-bridge-2.0.so*",
+        "libgdk_pixbuf-2.0.so*", "libepoxy.so*", "libatspi.so*",
+    ]
     if not keep_sw_opengl:
         qt_globs.append("opengl32sw.dll")
-    if qt_dir.is_dir():
-        for f in list(qt_dir.iterdir()):
+    qt_lib_dirs = [
+        d for d in (qt_dir, qt_dir / "Qt" / "lib", qt_dir / "Qt" / "plugins" / "platformthemes")
+        if d.is_dir()
+    ]
+    for lib_dir in qt_lib_dirs:
+        for f in list(lib_dir.rglob("*")):
             if f.is_file() and any(fnmatch.fnmatch(f.name, pat) for pat in qt_globs):
                 f.unlink(missing_ok=True)
+    # GTK3 平台主题插件通常落在 _internal 或 _internal/PySide6/Qt/plugins/platformthemes
+    gtk_globs = (
+        "libqgtk3.so*", "libqgtk4.so*", "libgtk-3.so*", "libgdk-3.so*",
+        "libatk-1.0.so*", "libatk-bridge-2.0.so*", "libgdk_pixbuf-2.0.so*",
+        "libepoxy.so*", "libatspi.so*",
+    )
+    for base in (internal, qt_dir):
+        if not base.is_dir():
+            continue
+        for f in list(base.rglob("*")):
+            if f.is_file() and any(fnmatch.fnmatch(f.name, pat) for pat in gtk_globs):
+                f.unlink(missing_ok=True)
+    if qt_dir.is_dir():
         tr_dir = qt_dir / "translations"
         if tr_dir.is_dir():
             for qm in list(tr_dir.glob("*.qm")):
@@ -413,6 +448,60 @@ def package_dir_to_tar_gz(src_dir: Path, out_tar_path: Path, arc_root_name: str 
     return out_tar_path
 
 
+def package_dir_to_tar_xz(src_dir: Path, out_tar_path: Path, arc_root_name: str = "step2dxf") -> Path:
+    """Compress the standalone Linux bundle into .tar.xz preserving the executable bit."""
+    out_tar_path.parent.mkdir(parents=True, exist_ok=True)
+    if out_tar_path.exists():
+        out_tar_path.unlink()
+    exe = src_dir / "step2dxf"
+    if exe.is_file():
+        exe.chmod(exe.stat().st_mode | 0o111)
+    with tarfile.open(out_tar_path, "w:xz", preset=6) as tf:
+        tf.add(str(src_dir), arcname=arc_root_name)
+    return out_tar_path
+
+
+def strip_linux_binaries(exe_dir: Path) -> None:
+    """Run `strip --strip-unneeded` over ELF shared libraries inside the Linux bundle."""
+    if not sys.platform.startswith("linux"):
+        return
+    internal = exe_dir / "_internal"
+    if not internal.is_dir():
+        return
+    strip_bin = shutil.which("strip")
+    if not strip_bin:
+        print("[strip] strip not found, skipped")
+        return
+    targets = []
+    for f in internal.rglob("*"):
+        if not f.is_file() or ".so" not in f.name:
+            continue
+        try:
+            with f.open("rb") as fh:
+                if fh.read(4) != b"\x7fELF":
+                    continue
+        except OSError:
+            continue
+        targets.append(f)
+    if not targets:
+        return
+    ok = 0
+    for start in range(0, len(targets), 64):
+        chunk = targets[start:start + 64]
+        rc = subprocess.run(
+            [strip_bin, "--strip-unneeded", *[str(t) for t in chunk]],
+            capture_output=True,
+        ).returncode
+        if rc == 0:
+            ok += len(chunk)
+            continue
+        for t in chunk:
+            r = subprocess.run([strip_bin, "--strip-unneeded", str(t)], capture_output=True)
+            if r.returncode == 0:
+                ok += 1
+    print(f"[strip] stripped {ok}/{len(targets)} shared libraries")
+
+
 def package_exe_zip(exe_dir: Path, out_zip_path: Path) -> Path:
     out_zip_path.parent.mkdir(parents=True, exist_ok=True)
     if out_zip_path.exists():
@@ -434,7 +523,7 @@ def main() -> int:
     parser.add_argument("--clean-outputs", action="store_true", help="Clean temporary workspaces and output deliverables")
     parser.add_argument("--reset-config", action="store_true", help="Reset config/drawing_config.json to defaults")
     parser.add_argument("--exe", action="store_true", help="Build standalone executable via PyInstaller")
-    parser.add_argument("--format", choices=("auto", "zip", "7z", "tar.gz"), default="auto", help="Archive format")
+    parser.add_argument("--format", choices=("auto", "zip", "7z", "tar.xz", "tar.gz"), default="auto", help="Archive format")
     parser.add_argument("--keep-sw-opengl", action="store_true", help="Keep PySide6 opengl32sw.dll software OpenGL fallback")
     args = parser.parse_args()
 
@@ -451,7 +540,8 @@ def main() -> int:
     _reset_config_if_needed(ROOT_DIR, reset_config=bool(args.reset_config))
 
     out_lower = str(out_path).lower()
-    use_tar = (args.format == "tar.gz") or (args.format == "auto" and out_lower.endswith((".tar.gz", ".tgz")))
+    use_tar_xz = (args.format == "tar.xz") or (args.format == "auto" and out_lower.endswith((".tar.xz", ".txz")))
+    use_tar_gz = (args.format == "tar.gz") or (args.format == "auto" and out_lower.endswith((".tar.gz", ".tgz")))
     use_7z = (args.format == "7z") or (args.format == "auto" and out_lower.endswith(".7z"))
 
     if args.exe:
@@ -464,9 +554,12 @@ def main() -> int:
         _prune_dist_dir(exe_dir, backend=backend, keep_sw_opengl=bool(args.keep_sw_opengl))
         _stage_ocp_runtime_libs(exe_dir)
         _stage_exe_runtime_files(ROOT_DIR, exe_dir)
+        strip_linux_binaries(exe_dir)
 
         print("=== [3/3] 压缩 EXE 发布包 ===")
-        if use_tar:
+        if use_tar_xz:
+            out_arc = package_dir_to_tar_xz(exe_dir, out_path)
+        elif use_tar_gz:
             out_arc = package_dir_to_tar_gz(exe_dir, out_path)
         elif use_7z:
             out_arc = package_dir_to_7z(exe_dir, out_path)

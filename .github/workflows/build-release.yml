@@ -132,7 +132,7 @@ jobs:
             libx11-6 libxext6 libxrender1 libxfixes3 libxi6 libsm6 libice6 \
             libxcb1 libxcb-xinerama0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 \
             libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-xkb1 \
-            libcairo2 libpango-1.0-0
+            libcairo2 libpango-1.0-0 binutils
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ env.PYTHON_VERSION }}
@@ -147,16 +147,16 @@ jobs:
         run: |
           set -euo pipefail
           VERSION="${{ needs.version.outputs.version }}"
-          python scripts/build_release.py --exe --format tar.gz --clean-outputs --out "dist/step2dxf_v${VERSION}_linux64.tar.gz"
-          ARCHIVE="dist/step2dxf_v${VERSION}_linux64.tar.gz"
+          python scripts/build_release.py --exe --format tar.xz --clean-outputs --out "dist/step2dxf_v${VERSION}_linux64.tar.xz"
+          ARCHIVE="dist/step2dxf_v${VERSION}_linux64.tar.xz"
           ls -lh "$ARCHIVE"
-          tar -tzf "$ARCHIVE" | sed -n '1,10p'
+          tar -tJf "$ARCHIVE" | sed -n '1,10p'
       - name: Smoke test Linux package
         run: |
           set -euo pipefail
           export QT_QPA_PLATFORM=offscreen
           VERSION="${{ needs.version.outputs.version }}"
-          mkdir -p smoke-linux && tar -xzf "dist/step2dxf_v${VERSION}_linux64.tar.gz" -C smoke-linux
+          mkdir -p smoke-linux && tar -xJf "dist/step2dxf_v${VERSION}_linux64.tar.xz" -C smoke-linux
           EXE="smoke-linux/step2dxf/step2dxf"
           test -x "$EXE"
           "$EXE" --help > /dev/null
@@ -171,7 +171,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: step2dxf-${{ needs.version.outputs.version }}-linux64
-          path: dist/step2dxf_v${{ needs.version.outputs.version }}_linux64.tar.gz
+          path: dist/step2dxf_v${{ needs.version.outputs.version }}_linux64.tar.xz
           if-no-files-found: error
 
   release:
@@ -189,7 +189,7 @@ jobs:
         run: |
           ls -la artifacts
           test -f "artifacts/step2dxf_v${{ needs.version.outputs.version }}_win64.7z"
-          test -f "artifacts/step2dxf_v${{ needs.version.outputs.version }}_linux64.tar.gz"
+          test -f "artifacts/step2dxf_v${{ needs.version.outputs.version }}_linux64.tar.xz"
       - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -199,7 +199,7 @@ jobs:
         shell: bash
         run: |
           WIN="step2dxf_v${VERSION}_win64.7z"
-          LINUX="step2dxf_v${VERSION}_linux64.tar.gz"
+          LINUX="step2dxf_v${VERSION}_linux64.tar.xz"
           WIN_SHA=$(sha256sum "artifacts/${WIN}" | awk '{print $1}')
           LINUX_SHA=$(sha256sum "artifacts/${LINUX}" | awk '{print $1}')
           WIN_SIZE=$(du -h "artifacts/${WIN}" | awk '{print $1}')
