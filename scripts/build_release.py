@@ -218,15 +218,17 @@ def _prune_dist_dir(exe_dir: Path, backend: str, keep_sw_opengl: bool = False) -
 
     remove_dirs = [
         internal / "vtk", internal / "vtkmodules", internal / "vtk.libs",
-        internal / "PySide6" / "qml",
+        internal / "PySide6" / "qml", internal / "PySide6" / "Qt" / "qml",
         internal / "matplotlib" / "mpl-data" / "sample_data",
         internal / "matplotlib" / "tests", internal / "numpy" / "tests",
         internal / "ezdxf" / "tests", internal / "shapely" / "tests",
     ]
     remove_dirs.append(internal / "OCC")
 
-    qt_plugins = internal / "PySide6" / "plugins"
-    if qt_plugins.is_dir():
+    # Windows 布局：_internal/PySide6/plugins；Linux 布局：_internal/PySide6/Qt/plugins。
+    for qt_plugins in (internal / "PySide6" / "plugins", internal / "PySide6" / "Qt" / "plugins"):
+        if not qt_plugins.is_dir():
+            continue
         for p_name in (
             "qmltooling", "scenegraph", "multimedia", "sqldrivers", "webview",
             "position", "sensors", "texttospeech", "virtualkeyboard", "geoservices",
@@ -263,6 +265,8 @@ def _prune_dist_dir(exe_dir: Path, backend: str, keep_sw_opengl: bool = False) -
         "libQt6RemoteObjects*.so*", "libQt6WebChannel*.so*",
         "libQt6WebSockets*.so*", "libQt6Scxml*.so*", "libQt6StateMachine*.so*",
         "libQt6TextToSpeech*.so*",
+        # Linux 虚拟键盘插件（platforminputcontexts/libqtvirtualkeyboardplugin.so）
+        "libqtvirtualkeyboard*.so*",
         # 仅被 GTK3 平台主题插件（platformthemes/libqgtk3.so）间接拖入的 GTK 栈
         "libgtk-3.so*", "libgdk-3.so*", "libatk-1.0.so*", "libatk-bridge-2.0.so*",
         "libgdk_pixbuf-2.0.so*", "libepoxy.so*", "libatspi.so*",
@@ -270,7 +274,13 @@ def _prune_dist_dir(exe_dir: Path, backend: str, keep_sw_opengl: bool = False) -
     if not keep_sw_opengl:
         qt_globs.append("opengl32sw.dll")
     qt_lib_dirs = [
-        d for d in (qt_dir, qt_dir / "Qt" / "lib", qt_dir / "Qt" / "plugins" / "platformthemes")
+        d for d in (
+            internal,
+            qt_dir,
+            qt_dir / "Qt" / "lib",
+            qt_dir / "Qt" / "plugins" / "platformthemes",
+            qt_dir / "Qt" / "plugins" / "platforminputcontexts",
+        )
         if d.is_dir()
     ]
     for lib_dir in qt_lib_dirs:
