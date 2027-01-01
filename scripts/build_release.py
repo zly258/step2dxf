@@ -215,7 +215,7 @@ def _prune_dist_dir(exe_dir: Path, backend: str, keep_sw_opengl: bool = False) -
         return
 
     remove_dirs = [
-        internal / "vtk", internal / "vtkmodules",
+        internal / "vtk", internal / "vtkmodules", internal / "vtk.libs",
         internal / "PySide6" / "qml",
         internal / "matplotlib" / "mpl-data" / "sample_data",
         internal / "matplotlib" / "tests", internal / "numpy" / "tests",
@@ -330,7 +330,8 @@ def _stage_ocp_runtime_libs(exe_dir: Path) -> None:
     if not spec or not spec.origin:
         return
     pkg_parent = Path(spec.origin).resolve().parent.parent
-    for cand in (pkg_parent / "cadquery_ocp.libs", pkg_parent / "OCP.libs"):
+    candidates = list(pkg_parent.glob("*ocp*.libs")) + [pkg_parent / "OCP.libs"]
+    for cand in candidates:
         if not cand.is_dir():
             continue
         dst = exe_dir / "_internal" / cand.name

@@ -8,6 +8,6 @@ dependencies:
   - shapely>=2.0.0
   - pip
   - pip:
-      - cadquery-ocp>=8.0.1,<8.1
+      - cadquery-ocp-novtk>=8.0.1,<8.1
   # matplotlib is optional (PNG preview). conda install -c conda-forge matplotlib
   # pytest is optional (dev). conda install -c conda-forge pytest

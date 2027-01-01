@@ -16,7 +16,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-occ = ["cadquery-ocp>=8.0.1,<8.1"]
+occ = ["cadquery-ocp-novtk>=8.0.1,<8.1"]
 preview = ["matplotlib>=3.7"]
 dev = ["pytest>=7.0", "matplotlib>=3.7"]
 build = ["pyinstaller>=6.0.0", "build>=1.0.0"]
