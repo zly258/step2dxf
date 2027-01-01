@@ -7,7 +7,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$OutPath = "dist\step2dxf_v4.0.11_win64.7z",
+    [string]$OutPath = "dist\step2dxf_v4.1.0_win64.7z",
     [switch]$ResetConfig,
     [switch]$CleanOutputs,
     [switch]$KeepSwOpenGL,
@@ -44,7 +44,7 @@ function Resolve-Step2DxfPython {
 }
 
 Write-Host "============================================================" -ForegroundColor Cyan
-Write-Host "  STEP2DXF v4.0.11 - 精简一键打包（不执行测试）" -ForegroundColor Cyan
+Write-Host "  STEP2DXF v4.1.0 - 精简一键打包（不执行测试）" -ForegroundColor Cyan
 Write-Host "============================================================" -ForegroundColor Cyan
 
 $Py = Resolve-Step2DxfPython -Explicit $PythonExe

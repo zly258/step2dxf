@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "step2dxf"
-version = "4.0.11"
+version = "4.1.0"
 description = "Industrial 3D STEP (.stp/.step) to 2D GB/T Engineering Drawing DXF System powered by OpenCASCADE (cadquery-ocp / OCP), ezdxf, and PySide6"
 readme = "README.md"
 requires-python = ">=3.10"

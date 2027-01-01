@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-_FALLBACK_VERSION = "4.0.11"
+_FALLBACK_VERSION = "4.1.0"
 
 
 def _read_pyproject_version() -> str:
@@ -25,5 +25,5 @@ APP_VERSION: str = _read_pyproject_version()
 
 
 def get_app_version() -> str:
-    """Return the active STEP2DXF semantic version string (e.g. '4.0.11')."""
+    """Return the active STEP2DXF semantic version string (e.g. '4.1.0')."""
     return APP_VERSION
